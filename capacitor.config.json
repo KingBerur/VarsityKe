@@ -1,0 +1,9 @@
+{
+  "appId": "ke.varsity.app",
+  "appName": "VarsityKe",
+  "webDir": "out",
+  "server": {
+    "androidScheme": "https"
+  }
+}
+

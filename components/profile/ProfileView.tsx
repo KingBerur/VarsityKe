@@ -1,0 +1,413 @@
+"use client";
+
+import { useMemo, useRef } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useStore } from "@/lib/store";
+import { cn, readImageFile } from "@/lib/utils";
+import { Avatar } from "@/components/ui/Avatar";
+import {
+  BackIcon,
+  CameraIcon,
+  CloseIcon,
+  SettingsIcon,
+  TrashIcon,
+} from "@/components/ui/Icons";
+
+interface ProfileViewProps {
+  username?: string;
+}
+
+export function ProfileView({ username }: ProfileViewProps) {
+  const {
+    students,
+    currentUser,
+    posts,
+    connections,
+    chats,
+    toggleConnect,
+    getConnectionStatus,
+    updateProfile,
+    deletePost,
+    pushToast,
+    logout,
+  } = useStore();
+
+  const searchParams = useSearchParams();
+  const resolvedUsername = username ?? searchParams.get("u") ?? undefined;
+
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
+
+  const student = useMemo(() => {
+    if (
+      !resolvedUsername ||
+      resolvedUsername === "me" ||
+      resolvedUsername === currentUser.username
+    ) {
+      return currentUser;
+    }
+    return students.find((s) => s.username === resolvedUsername);
+  }, [resolvedUsername, students, currentUser]);
+
+  if (!student) {
+    return (
+      <div>
+        <header className="vk-subbar">
+          <h1 className="vk-subbar__title">Profile</h1>
+        </header>
+        <div className="vk-empty">
+          <h2 className="vk-empty__title">Student not found</h2>
+          <p className="vk-empty__body">
+            Check the handle or head back to Discover to find students across
+            campuses.
+          </p>
+          <Link href="/discover" className="vk-btn vk-btn--primary vk-btn--sm">
+            Go to Discover
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const isMe = student.id === currentUser.id;
+  const userPosts = posts.filter((p) => p.authorId === student.id);
+  const connectionCount = isMe
+    ? Object.values(connections).filter((v) => v === "requested").length
+    : 12;
+  const chatCount = isMe ? chats.length : 1;
+  const requested = getConnectionStatus(student.id) === "requested";
+
+  const handleAvatarUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const dataUrl = await readImageFile(file, 480);
+      updateProfile({ avatarImage: dataUrl });
+    } catch (err) {
+      pushToast(
+        err instanceof Error ? err.message : "Could not load that image.",
+        "error"
+      );
+    }
+  };
+
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const dataUrl = await readImageFile(file, 960);
+      updateProfile({ coverImage: dataUrl });
+    } catch (err) {
+      pushToast(
+        err instanceof Error ? err.message : "Could not load that image.",
+        "error"
+      );
+    }
+  };
+
+  return (
+    <div className="vk-profile">
+      <section
+        className={cn("vk-profile-hero", student.coverImage && "has-cover")}
+        style={
+          student.coverImage
+            ? { backgroundImage: `url(${student.coverImage})` }
+            : undefined
+        }
+        aria-label="Profile overview"
+      >
+        {isMe && (
+          <>
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={handleAvatarUpload}
+            />
+            <input
+              ref={coverInputRef}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={handleCoverUpload}
+            />
+          </>
+        )}
+
+        <div className="vk-profile-hero__nav">
+          {!isMe ? (
+            <Link
+              href="/discover"
+              className="vk-profile-hero__back"
+              aria-label="Back to Discover"
+            >
+              <BackIcon size={18} />
+            </Link>
+          ) : (
+            <span className="vk-profile-hero__handle">@{student.username}</span>
+          )}
+
+          {isMe ? (
+            <div className="vk-profile-hero__cover-actions">
+              <button
+                type="button"
+                className="vk-profile-hero__cover-btn"
+                onClick={() => coverInputRef.current?.click()}
+                aria-label="Choose background image for profile card"
+              >
+                <CameraIcon size={14} />
+                <span>{student.coverImage ? "Change cover" : "Add cover"}</span>
+              </button>
+              {student.coverImage && (
+                <button
+                  type="button"
+                  className="vk-profile-hero__cover-btn"
+                  onClick={() => updateProfile({ coverImage: undefined })}
+                  aria-label="Remove background image"
+                >
+                  <CloseIcon size={13} />
+                </button>
+              )}
+              <Link
+                href="/settings"
+                className="vk-profile-hero__cover-btn"
+                aria-label="Settings"
+                title="Settings"
+              >
+                <SettingsIcon size={14} />
+              </Link>
+            </div>
+          ) : (
+            <span className="vk-profile-hero__handle">{student.year}</span>
+          )}
+        </div>
+
+        <div className="vk-profile-hero__stage">
+          <div className="vk-stat">
+            <span className="vk-stat__value">{userPosts.length}</span>
+            <span className="vk-stat__label">Posts</span>
+          </div>
+
+          <div className="vk-profile-hero__avatar-ring">
+            <Avatar
+              name={student.name}
+              size={84}
+              variant={isMe ? "gradient" : student.avatarVariant}
+              online={student.online}
+              src={student.avatarImage}
+            />
+            {isMe && (
+              <button
+                type="button"
+                className="vk-profile-avatar-btn"
+                onClick={() => avatarInputRef.current?.click()}
+                aria-label="Change profile picture"
+                title="Change profile picture"
+              >
+                <CameraIcon size={14} />
+              </button>
+            )}
+          </div>
+
+          {isMe ? (
+            <Link href="/connections" className="vk-stat vk-stat--link">
+              <span className="vk-stat__value">{connectionCount}</span>
+              <span className="vk-stat__label">Connections</span>
+            </Link>
+          ) : (
+            <div className="vk-stat">
+              <span className="vk-stat__value">{connectionCount}</span>
+              <span className="vk-stat__label">Connections</span>
+            </div>
+          )}
+        </div>
+
+        <div className="vk-profile__bio">
+          <h1 className="vk-profile__name">{student.name}</h1>
+          <span className="vk-profile__meta-line">
+            {student.course} · {student.year} · {student.institution}
+          </span>
+          {isMe ? (
+            <Link href="/chats" className="vk-profile__chats-pill">
+              {chatCount} {chatCount === 1 ? "Chat" : "Chats"}
+            </Link>
+          ) : (
+            <span className="vk-profile__chats-pill">
+              {chatCount} {chatCount === 1 ? "Chat" : "Chats"}
+            </span>
+          )}
+        </div>
+
+        <div className="vk-profile-hero__actions">
+          {isMe ? (
+            <>
+              <Link
+                href="/profile/edit"
+                className="vk-btn vk-btn--secondary vk-btn--sm vk-pill-action"
+              >
+                Edit profile
+              </Link>
+              <button
+                type="button"
+                className="vk-btn vk-btn--danger vk-btn--sm vk-pill-action"
+                onClick={logout}
+              >
+                Log out
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={cn(
+                  "vk-btn vk-btn--sm vk-pill-action",
+                  requested ? "vk-btn--secondary" : "vk-btn--primary"
+                )}
+                aria-pressed={requested}
+                onClick={() => toggleConnect(student.id)}
+              >
+                {requested ? "Requested" : "Connect"}
+              </button>
+              <Link
+                href={`/chats?with=${student.id}`}
+                className="vk-btn vk-btn--secondary vk-btn--sm vk-pill-action"
+              >
+                Message
+              </Link>
+            </>
+          )}
+        </div>
+      </section>
+
+      {isMe ? (
+        <section className="vk-profile-bento" aria-label="Bio and updates">
+          <div className="vk-bento-card">
+            <div>
+              <span className="vk-bento-card__eyebrow">Bio</span>
+              <p className="vk-bento-card__sub" style={{ marginTop: "6px", color: "var(--text)" }}>
+                {student.bio?.trim()
+                  ? student.bio
+                  : "Add a short bio so students know what you’re studying or building."}
+              </p>
+            </div>
+            <Link
+              href="/profile/edit"
+              className="vk-btn vk-btn--secondary vk-btn--sm vk-pill-action"
+            >
+              {student.bio?.trim() ? "Edit bio" : "Add bio"}
+            </Link>
+          </div>
+
+          <div className="vk-bento-card vk-bento-card--accent">
+            <div>
+              <span className="vk-bento-card__eyebrow">Campus update</span>
+              <h2 className="vk-bento-card__title" style={{ marginTop: "4px" }}>
+                Share a square post
+              </h2>
+            </div>
+            <Link
+              href="/new-post"
+              className="vk-btn vk-btn--primary vk-btn--sm vk-pill-action"
+            >
+              New post
+            </Link>
+          </div>
+        </section>
+      ) : (
+        student.bio?.trim() && (
+          <section className="vk-bento-card" aria-label="Bio">
+            <span className="vk-bento-card__eyebrow">Bio</span>
+            <p className="vk-bento-card__sub" style={{ color: "var(--text)" }}>
+              {student.bio}
+            </p>
+          </section>
+        )
+      )}
+
+      <section
+        className="vk-profile-posts-card"
+        aria-label={`${student.name}’s posts`}
+      >
+        <div className="vk-profile-posts-card__head">
+          <div>
+            <h2 className="vk-profile-posts-card__title">Posts</h2>
+            {isMe && (
+              <span className="vk-profile-posts-card__note">
+                Posts auto-delete after 7 days
+              </span>
+            )}
+          </div>
+          <span className="vk-profile-posts-card__count">
+            {userPosts.length} {userPosts.length === 1 ? "post" : "posts"}
+          </span>
+        </div>
+
+        {userPosts.length > 0 ? (
+          <div className="vk-profile-grid">
+            {userPosts.map((post) => (
+              <div key={post.id} className="vk-grid-tile-wrap">
+                <Link
+                  href={`/posts/${post.id}`}
+                  className={cn(
+                    "vk-grid-tile",
+                    `vk-post-media--${post.tone}`,
+                    post.media && "vk-grid-tile--has-media",
+                    isMe && "vk-grid-tile--editable"
+                  )}
+                  aria-label={`Open post: ${post.body || "post"}`}
+                >
+                  {post.media?.type === "image" && (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        className="vk-grid-tile__media"
+                        src={post.media.url}
+                        alt={post.media.alt || ""}
+                      />
+                      <span className="vk-grid-tile__scrim" aria-hidden="true" />
+                    </>
+                  )}
+                  <span className="vk-grid-tile__text">{post.body}</span>
+                </Link>
+                {isMe && (
+                  <button
+                    type="button"
+                    className="vk-grid-tile__delete"
+                    aria-label="Delete post"
+                    title="Delete post"
+                    onClick={() => deletePost(post.id)}
+                  >
+                    <TrashIcon size={13} />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="vk-empty" style={{ margin: 0 }}>
+            <h3 className="vk-empty__title">No posts yet</h3>
+            <p className="vk-empty__body">
+              {isMe
+                ? "Share your first post so classmates and campus peers can find you."
+                : `${student.name.split(" ")[0]} hasn’t shared any posts yet.`}
+            </p>
+            {isMe && (
+              <Link
+                href="/new-post"
+                className="vk-btn vk-btn--primary vk-btn--sm"
+              >
+                New post
+              </Link>
+            )}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

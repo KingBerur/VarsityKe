@@ -1,0 +1,335 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useStore } from "@/lib/store";
+import {
+  BackIcon,
+  BellIcon,
+  BookmarkIcon,
+  ChatIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  ContrastIcon,
+  LogOutIcon,
+  RefreshIcon,
+  SearchIcon,
+  UserIcon,
+} from "@/components/ui/Icons";
+
+export function SettingsView() {
+  const {
+    currentUser,
+    isLiveBackend,
+    posts,
+    connections,
+    theme,
+    toggleTheme,
+    updateProfile,
+    resetDemoData,
+    logout,
+    pushToast,
+  } = useStore();
+
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const savedCount = useMemo(
+    () => posts.filter((p) => p.saved).length,
+    [posts]
+  );
+
+  const requestedCount = useMemo(
+    () => Object.values(connections).filter((v) => v === "requested").length,
+    [connections]
+  );
+
+  const q = query.trim().toLowerCase();
+  const matches = (text: string) => !q || text.toLowerCase().includes(q);
+
+  const showAccount =
+    matches("edit profile") ||
+    matches("campus") ||
+    matches("course") ||
+    matches("connections");
+  const showPreferences =
+    matches("appearance") ||
+    matches("theme") ||
+    matches("dark") ||
+    matches("light") ||
+    matches("online") ||
+    matches("notifications");
+  const showData =
+    matches("saved posts") ||
+    matches("reset demo data") ||
+    matches("log out");
+
+  return (
+    <div>
+      <header className="vk-subbar">
+        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          <Link
+            href="/profile"
+            className="vk-icon-btn"
+            aria-label="Back to profile"
+          >
+            <BackIcon />
+          </Link>
+          <h1 className="vk-subbar__title">Settings</h1>
+        </div>
+        <button
+          type="button"
+          className="vk-icon-btn"
+          aria-label={searching ? "Close settings search" : "Search settings"}
+          aria-pressed={searching}
+          onClick={() => {
+            setSearching((s) => !s);
+            setQuery("");
+          }}
+        >
+          {searching ? <CloseIcon size={18} /> : <SearchIcon size={20} />}
+        </button>
+      </header>
+
+      <div className="vk-settings">
+        {searching && (
+          <div className="vk-search-wrap">
+            <span className="vk-search-wrap__icon">
+              <SearchIcon size={17} />
+            </span>
+            <input
+              type="search"
+              className="vk-input vk-search-input"
+              placeholder="Search settings"
+              aria-label="Search settings"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              autoFocus
+            />
+          </div>
+        )}
+
+        {showAccount && (
+          <section className="vk-settings-group" aria-label="Account">
+            <h2 className="vk-settings-group__title">Account</h2>
+            <div className="vk-settings-card">
+              {matches("edit profile") && (
+                <Link href="/profile/edit" className="vk-settings-row">
+                  <span className="vk-settings-row__left">
+                    <span className="vk-settings-row__icon">
+                      <UserIcon size={20} />
+                    </span>
+                    <span className="vk-settings-row__label">Edit profile</span>
+                  </span>
+                  <span className="vk-settings-row__right">
+                    <span className="vk-settings-row__value">
+                      {currentUser.name}
+                    </span>
+                    <ChevronRightIcon size={16} />
+                  </span>
+                </Link>
+              )}
+
+              {(matches("campus") || matches("course")) && (
+                <Link href="/profile/edit" className="vk-settings-row">
+                  <span className="vk-settings-row__left">
+                    <span className="vk-settings-row__icon">
+                      <ChatIcon size={20} />
+                    </span>
+                    <span className="vk-settings-row__label">
+                      Campus &amp; course
+                    </span>
+                  </span>
+                  <span className="vk-settings-row__right">
+                    <span className="vk-settings-row__value">
+                      {currentUser.institution}
+                    </span>
+                    <ChevronRightIcon size={16} />
+                  </span>
+                </Link>
+              )}
+
+              {matches("connections") && (
+                <Link href="/connections" className="vk-settings-row">
+                  <span className="vk-settings-row__left">
+                    <span className="vk-settings-row__icon">
+                      <SearchIcon size={20} />
+                    </span>
+                    <span className="vk-settings-row__label">Connections</span>
+                  </span>
+                  <span className="vk-settings-row__right">
+                    <span className="vk-settings-row__value">
+                      {requestedCount}
+                    </span>
+                    <ChevronRightIcon size={16} />
+                  </span>
+                </Link>
+              )}
+            </div>
+          </section>
+        )}
+
+        {showPreferences && (
+          <section className="vk-settings-group" aria-label="Preferences">
+            <h2 className="vk-settings-group__title">Preferences</h2>
+            <div className="vk-settings-card">
+              {(matches("appearance") ||
+                matches("theme") ||
+                matches("dark") ||
+                matches("light")) && (
+                <div className="vk-settings-row">
+                  <span className="vk-settings-row__left">
+                    <span className="vk-settings-row__icon">
+                      <ContrastIcon size={20} />
+                    </span>
+                    <span className="vk-settings-row__label">
+                      Appearance ({theme === "dark" ? "Dark mode" : "Light mode"})
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    className="vk-switch"
+                    aria-checked={theme === "light"}
+                    aria-label="Toggle dark or light mode"
+                    aria-pressed={theme === "light"}
+                    onClick={toggleTheme}
+                  >
+                    <span className="vk-switch__thumb" />
+                  </button>
+                </div>
+              )}
+
+              {matches("online") && (
+                <button
+                  type="button"
+                  className="vk-settings-row"
+                  aria-pressed={currentUser.online}
+                  onClick={() =>
+                    updateProfile({ online: !currentUser.online })
+                  }
+                >
+                  <span className="vk-settings-row__left">
+                    <span className="vk-settings-row__icon">
+                      <UserIcon size={20} />
+                    </span>
+                    <span className="vk-settings-row__label">Online dot</span>
+                  </span>
+                  <span className="vk-settings-row__right">
+                    <span className="vk-settings-row__value">
+                      {currentUser.online ? "Visible" : "Hidden"}
+                    </span>
+                    <ChevronRightIcon size={16} />
+                  </span>
+                </button>
+              )}
+
+              {matches("notifications") && (
+                <Link href="/notifications" className="vk-settings-row">
+                  <span className="vk-settings-row__left">
+                    <span className="vk-settings-row__icon">
+                      <BellIcon size={20} />
+                    </span>
+                    <span className="vk-settings-row__label">
+                      Notifications
+                    </span>
+                  </span>
+                  <span className="vk-settings-row__right">
+                    <ChevronRightIcon size={16} />
+                  </span>
+                </Link>
+              )}
+            </div>
+          </section>
+        )}
+
+        {showData && (
+          <section className="vk-settings-group" aria-label="Data and session">
+            <h2 className="vk-settings-group__title">Data &amp; session</h2>
+            <div className="vk-settings-card">
+              {matches("saved posts") && (
+                <button
+                  type="button"
+                  className="vk-settings-row"
+                  onClick={() =>
+                    pushToast(
+                      savedCount === 0
+                        ? "No saved posts yet. Tap the bookmark icon on any post to save it."
+                        : `You have ${savedCount} saved ${savedCount === 1 ? "post" : "posts"}.`
+                    )
+                  }
+                >
+                  <span className="vk-settings-row__left">
+                    <span className="vk-settings-row__icon">
+                      <BookmarkIcon size={20} />
+                    </span>
+                    <span className="vk-settings-row__label">Saved posts</span>
+                  </span>
+                  <span className="vk-settings-row__right">
+                    <span className="vk-settings-row__value">{savedCount}</span>
+                    <ChevronRightIcon size={16} />
+                  </span>
+                </button>
+              )}
+
+              {matches("reset demo data") && (
+                <button
+                  type="button"
+                  className="vk-settings-row"
+                  onClick={resetDemoData}
+                >
+                  <span className="vk-settings-row__left">
+                    <span className="vk-settings-row__icon">
+                      <RefreshIcon size={20} />
+                    </span>
+                    <span className="vk-settings-row__label">
+                      {isLiveBackend ? "Sync with Supabase" : "Reset sample data"}
+                    </span>
+                  </span>
+                  <span className="vk-settings-row__right">
+                    <ChevronRightIcon size={16} />
+                  </span>
+                </button>
+              )}
+
+              {matches("log out") && (
+                <button
+                  type="button"
+                  className="vk-settings-row vk-settings-row--danger"
+                  onClick={logout}
+                >
+                  <span className="vk-settings-row__left">
+                    <span className="vk-settings-row__icon">
+                      <LogOutIcon size={20} />
+                    </span>
+                    <span className="vk-settings-row__label">Log out</span>
+                  </span>
+                  <span className="vk-settings-row__right">
+                    <ChevronRightIcon size={16} />
+                  </span>
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+
+        {!showAccount && !showPreferences && !showData && (
+          <div className="vk-empty" style={{ margin: 0 }}>
+            <h2 className="vk-empty__title">No matching settings</h2>
+            <p className="vk-empty__body">
+              Clear the search box to see all account and preference options.
+            </p>
+            <button
+              type="button"
+              className="vk-btn vk-btn--primary vk-btn--sm"
+              onClick={() => setQuery("")}
+            >
+              Clear search
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+

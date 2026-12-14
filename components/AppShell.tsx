@@ -1,0 +1,36 @@
+"use client";
+
+import { useStore } from "@/lib/store";
+import { AuthView } from "@/components/auth/AuthView";
+import { OnboardingView } from "@/components/auth/OnboardingView";
+import { BottomNav } from "@/components/BottomNav";
+import { ToastHost } from "@/components/ui/ToastHost";
+import { SplashScreen } from "@/components/ui/SplashScreen";
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const { authStage, authReady, isLiveBackend } = useStore();
+
+  return (
+    <div className="vk-shell">
+      {isLiveBackend && !authReady ? (
+        <main className="vk-main vk-main--bare" aria-busy="true" />
+      ) : authStage === "logged_out" ? (
+        <main className="vk-main vk-main--bare">
+          <AuthView />
+        </main>
+      ) : authStage === "onboarding" ? (
+        <main className="vk-main vk-main--bare">
+          <OnboardingView />
+        </main>
+      ) : (
+        <>
+          <main className="vk-main">{children}</main>
+          <BottomNav />
+        </>
+      )}
+      <ToastHost />
+      <SplashScreen />
+    </div>
+  );
+}
+
