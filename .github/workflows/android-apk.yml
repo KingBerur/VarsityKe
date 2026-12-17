@@ -37,7 +37,7 @@ jobs:
           packages: ''
 
       - name: Install Android SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-37" "build-tools;36.1.0"
+        run: sdkmanager --channel=3 "platform-tools" "platforms;android-37" "build-tools;36.1.0"
 
       - name: Install JavaScript packages
         run: npm ci
