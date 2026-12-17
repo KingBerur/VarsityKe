@@ -110,49 +110,61 @@ export function HomeView() {
         </div>
       </header>
 
-      <section className="vk-stories" aria-label="Stories">
-        <button
-          type="button"
-          className="vk-story"
-          onClick={storyToast}
-          aria-label="Your story (coming soon)"
-        >
-          <span className="vk-story__ring vk-story__ring--self">
-            <Avatar
-              name={currentUser.name || "You"}
-              size={52}
-              variant="gradient"
-              src={currentUser.avatarImage}
-            />
-            <span className="vk-story__add-badge" aria-hidden="true">
-              +
-            </span>
+      <section className="vk-campus-presence" aria-label="Campus stories">
+        <div className="vk-campus-presence__heading">
+          <div>
+            <span className="vk-campus-presence__eyebrow">YOUR CAMPUS</span>
+            <h1 className="vk-campus-presence__title">Campus conversations</h1>
+          </div>
+          <span className="vk-campus-presence__count">
+            <span aria-hidden="true" />
+            {onlineStudents.length} online
           </span>
-          <span className="vk-story__name">Your story</span>
-        </button>
-
-        {onlineStudents.map((stu) => (
+        </div>
+        <div className="vk-stories" aria-label="Stories">
           <button
-            key={stu.id}
             type="button"
             className="vk-story"
             onClick={storyToast}
-            aria-label={`${stu.name}’s story (coming soon)`}
+            aria-label="Your story (coming soon)"
           >
-            <span className="vk-story__ring">
-              <span className="vk-story__gap">
-                <Avatar
-                  name={stu.name}
-                  size={50}
-                  variant={stu.avatarVariant}
-                  online
-                  src={stu.avatarImage}
-                />
+            <span className="vk-story__ring vk-story__ring--self">
+              <Avatar
+                name={currentUser.name || "You"}
+                size={52}
+                variant="gradient"
+                src={currentUser.avatarImage}
+              />
+              <span className="vk-story__add-badge" aria-hidden="true">
+                +
               </span>
             </span>
-            <span className="vk-story__name">{stu.name.split(" ")[0]}</span>
+            <span className="vk-story__name">Your story</span>
           </button>
-        ))}
+
+          {onlineStudents.map((stu) => (
+            <button
+              key={stu.id}
+              type="button"
+              className="vk-story"
+              onClick={storyToast}
+              aria-label={`${stu.name}’s story (coming soon)`}
+            >
+              <span className="vk-story__ring">
+                <span className="vk-story__gap">
+                  <Avatar
+                    name={stu.name}
+                    size={50}
+                    variant={stu.avatarVariant}
+                    online
+                    src={stu.avatarImage}
+                  />
+                </span>
+              </span>
+              <span className="vk-story__name">{stu.name.split(" ")[0]}</span>
+            </button>
+          ))}
+        </div>
       </section>
 
       <div className="vk-tabs" role="tablist" aria-label="Feed filter">
