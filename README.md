@@ -4,9 +4,9 @@ VarsityKe is a campus community app for students in Kenya. It includes a Next.js
 
 ## Downloads
 
-Get the latest web export and release notes from [GitHub Releases](https://github.com/KingBerur/VarsityKe/releases).
+Get app downloads and release notes from [GitHub Releases](https://github.com/KingBerur/VarsityKe/releases).
 
-The `VarsityKe-v0.1.0-web.zip` file is a static web export. It is not an Android APK. An APK can be built from the Android project using the steps below.
+The `VarsityKe-v0.1.0-web.zip` file is a static web export. It is not an installable phone app. The Capacitor projects for Android and iOS are in `android/` and `ios/`.
 
 ## Android build
 
@@ -31,6 +31,12 @@ cd android
 On Windows, run `gradlew.bat assembleDebug` instead of `./gradlew assembleDebug`.
 
 The debug APK is created at `android/app/build/outputs/apk/debug/app-debug.apk`. Install it on a device with Android 8.0 (API 26) or newer. Android may ask you to allow installation from the app you use to open the APK.
+
+To build and attach the APK to a GitHub release, open **Actions → Build Android APK → Run workflow** and select the release tag. The workflow builds the app on GitHub's Android runner and uploads `app-debug.apk` to that release.
+
+## iPhone build
+
+The iOS project is in `ios/App`. Building requires macOS with Xcode. Installing on a physical iPhone or distributing through TestFlight requires signing by an Apple Developer Program team. This repository does not contain signing credentials. Once signing access is available, configure the Xcode team and signing credentials in the build environment before distributing the app.
 
 ### Configure the live backend
 
