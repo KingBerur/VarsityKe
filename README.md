@@ -38,6 +38,18 @@ To build and attach the APK to a GitHub release, open **Actions → Build Androi
 
 The iOS project is in `ios/App`. Building requires macOS with Xcode. Installing on a physical iPhone or distributing through TestFlight requires signing by an Apple Developer Program team. This repository does not contain signing credentials. Once signing access is available, configure the Xcode team and signing credentials in the build environment before distributing the app.
 
+## Windows desktop app
+
+The Electron desktop wrapper serves the static app locally and opens it in a standalone VarsityKe window. To build the Windows installer on a Windows computer:
+
+```sh
+npm install
+npm run build
+npm run desktop:package
+```
+
+The installer is written to `dist-pc/VarsityKe-Setup-0.1.0.exe`. To build it on GitHub, open **Actions → Build Windows installer → Run workflow** and select the release tag. The workflow uploads the installer to that release.
+
 ### Configure the live backend
 
 Before building, copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to your Supabase project values. Rebuild and sync Capacitor after changing these values.

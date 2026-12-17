@@ -4,6 +4,7 @@ node_modules/
 .next-build/
 out/
 build/
+dist-pc/
 .DS_Store
 *.pem
 npm-debug.log*

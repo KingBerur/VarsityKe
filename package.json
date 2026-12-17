@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "VarsityKe — student discovery and profile experience",
+  "main": "desktop/main.cjs",
   "scripts": {
     "dev": "next dev",
     "build": "next typegen && next build",
@@ -10,7 +11,9 @@
     "preview": "npx --yes serve@latest out",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "cap:sync": "cap sync"
+    "cap:sync": "cap sync",
+    "desktop:dev": "npm run build && electron .",
+    "desktop:package": "electron-builder --win nsis"
   },
   "dependencies": {
     "@capacitor/core": "^9.2.0",
@@ -26,6 +29,40 @@
     "@types/node": "22.10.7",
     "@types/react": "19.0.7",
     "@types/react-dom": "19.0.3",
-    "typescript": "5.7.3"
+    "typescript": "5.7.3",
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "ke.varsity.app.desktop",
+    "productName": "VarsityKe",
+    "directories": {
+      "output": "dist-pc"
+    },
+    "files": [
+      "desktop/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "out",
+        "to": "web"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "VarsityKe-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }
