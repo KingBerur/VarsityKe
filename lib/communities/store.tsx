@@ -364,7 +364,10 @@ export function CommunitiesProvider({
         if (nextLiked) {
           void supabase
             .from("community_post_likes")
-            .upsert({ post_id: postId, user_id: currentUserId });
+            .upsert(
+              { post_id: postId, user_id: currentUserId },
+              { onConflict: "post_id,user_id", ignoreDuplicates: true }
+            );
         } else {
           void supabase
             .from("community_post_likes")

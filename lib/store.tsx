@@ -96,6 +96,7 @@ interface StoreValue {
   toggleTheme: () => void;
   logIn: (email: string, password?: string) => Promise<string | null>;
   signUp: (email: string, password?: string) => Promise<SignUpResult>;
+  verifySignUpOtp: (email: string, token: string) => Promise<string | null>;
   resendConfirmation: (email: string) => Promise<string | null>;
   requestPasswordReset: (email: string) => Promise<string | null>;
   updatePassword: (newPassword: string) => Promise<string | null>;
@@ -187,8 +188,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const hydrateFromSupabase = useCallback(
-    async (uid: string, emailHint?: string) => {
-      const supabase = getSupabaseClient();
+    async (uid: string, emailHint?: string, accountKeyOverride?: string) => {
+      const targetKey =
+        accountKeyOverride ?? activeAccountKey ?? getActiveAccountKey();
+      const supabase = getSupabaseClient(targetKey);
       if (!supabase) return;
 
       try {
@@ -199,10 +202,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           fetchConversationsForUser(supabase, uid),
         ]);
 
+        const resolvedEmail = emailHint || profileRes.meRow?.email || "";
         const saved = saveAccount({
-          key: activeAccountKey ?? getActiveAccountKey(),
+          key: targetKey,
           userId: uid,
-          email: emailHint ?? "",
+          email: resolvedEmail,
           ...(profileRes.meRow?.name ? { name: profileRes.meRow.name } : {}),
           ...(profileRes.meRow?.username
             ? { username: profileRes.meRow.username }
@@ -213,7 +217,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         let nextStudents = profileRes.students;
         if (!profileRes.meRow) {
           const handle =
-            (emailHint ?? "student")
+            (resolvedEmail || "student")
               .split("@")[0]
               .replace(/[^a-z0-9._-]/g, "") || "student";
           const fallbackMe: Student = {
@@ -221,7 +225,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             username: handle,
             name: "",
             age: 19,
-            email: emailHint ?? "",
+            email: resolvedEmail,
             institution: "",
             course: "",
             year: "Year 1",
@@ -297,13 +301,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
 
     let cancelled = false;
+    const isRecoveryHash =
+      typeof window !== "undefined" &&
+      window.location.hash.includes("type=recovery");
+    if (isRecoveryHash) {
+      setPasswordRecovery(true);
+    }
+
     supabase.auth
       .getSession()
       .then(({ data }) => {
         if (cancelled) return;
+        if (isRecoveryHash) {
+          setPasswordRecovery(true);
+          setAuthStage("logged_out");
+          setHydrated(true);
+          return;
+        }
         const user = data.session?.user;
         if (user) {
-          return hydrateFromSupabase(user.id, user.email).finally(() => {
+          return hydrateFromSupabase(user.id, user.email, activeAccountKey).finally(() => {
             if (!cancelled) setHydrated(true);
           });
         }
@@ -327,11 +344,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
       const user = session?.user;
       if (user && (event === "SIGNED_IN" || event === "USER_UPDATED")) {
-        void hydrateFromSupabase(user.id, user.email);
+        void hydrateFromSupabase(user.id, user.email, activeAccountKey);
       } else if (event === "SIGNED_OUT" || !user) {
         setPasswordRecovery(false);
         setAuthStage("logged_out");
         setStudents([]);
+        setCurrentUserId("");
         setPosts([]);
         setConnections({});
         setChats([]);
@@ -554,6 +572,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [hydrateFromSupabase, pushToast]
   );
 
+  const verifySignUpOtp = useCallback(
+    async (email: string, token: string): Promise<string | null> => {
+      const supabase = getSupabaseClient();
+      if (!supabase) return null;
+      const cleanEmail = email.trim().toLowerCase();
+      const cleanToken = token.trim();
+      if (!cleanToken) {
+        return "Enter the verification code from your email.";
+      }
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: cleanEmail,
+        token: cleanToken,
+        type: "signup",
+      });
+      if (error) return error.message;
+      if (data.user) {
+        await hydrateFromSupabase(data.user.id, data.user.email);
+        pushToast("Email verified. Welcome to VarsityKe.");
+      }
+      return null;
+    },
+    [hydrateFromSupabase, pushToast]
+  );
+
   const resendConfirmation = useCallback(
     async (email: string): Promise<string | null> => {
       const supabase = getSupabaseClient();
@@ -705,6 +747,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     setPasswordRecovery(false);
     setAuthStage("logged_out");
+    setStudents([]);
+    setCurrentUserId("");
+    setPosts([]);
+    setConnections({});
+    setChats([]);
+    setOnlineIds(new Set());
   }, []);
 
   const updateProfile = useCallback(
@@ -899,63 +947,93 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const toggleLike = useCallback(
     async (postId: string, forceLike?: boolean) => {
       const target = posts.find((p) => p.id === postId);
-      const nextLiked = target ? (forceLike ? true : !target.liked) : false;
+      if (!target) return;
+      const nextLiked = forceLike ? true : !target.liked;
+      if (nextLiked === target.liked) return;
+
+      const prevLiked = target.liked;
+      const prevLikes = target.likes;
 
       setPosts((prev) =>
-        prev.map((p) => {
-          if (p.id !== postId) return p;
-          if (nextLiked === p.liked) return p;
-          return {
-            ...p,
-            liked: nextLiked,
-            likes: Math.max(0, p.likes + (nextLiked ? 1 : -1)),
-          };
-        })
+        prev.map((p) =>
+          p.id === postId
+            ? {
+                ...p,
+                liked: nextLiked,
+                likes: Math.max(0, p.likes + (nextLiked ? 1 : -1)),
+              }
+            : p
+        )
       );
 
       const supabase = getSupabaseClient();
       if (supabase && isUuid(currentUserId) && isUuid(postId)) {
-        if (nextLiked) {
-          await supabase
-            .from("post_likes")
-            .upsert({ post_id: postId, user_id: currentUserId });
-        } else {
-          await supabase
-            .from("post_likes")
-            .delete()
-            .eq("post_id", postId)
-            .eq("user_id", currentUserId);
+        const { error } = nextLiked
+          ? await supabase
+              .from("post_likes")
+              .upsert(
+                { post_id: postId, user_id: currentUserId },
+                { onConflict: "post_id,user_id", ignoreDuplicates: true }
+              )
+          : await supabase
+              .from("post_likes")
+              .delete()
+              .eq("post_id", postId)
+              .eq("user_id", currentUserId);
+
+        if (error) {
+          setPosts((prev) =>
+            prev.map((p) =>
+              p.id === postId ? { ...p, liked: prevLiked, likes: prevLikes } : p
+            )
+          );
+          pushToast(error.message || "Could not update like.", "error");
         }
       }
     },
-    [posts, currentUserId]
+    [posts, currentUserId, pushToast]
   );
 
   const toggleSave = useCallback(
     async (postId: string) => {
       const target = posts.find((p) => p.id === postId);
-      const nextSaved = target ? !target.saved : true;
+      if (!target) return;
+      const prevSaved = target.saved;
+      const nextSaved = !prevSaved;
 
       setPosts((prev) =>
-        prev.map((p) => (p.id === postId ? { ...p, saved: !p.saved } : p))
+        prev.map((p) => (p.id === postId ? { ...p, saved: nextSaved } : p))
       );
 
       const supabase = getSupabaseClient();
       if (supabase && isUuid(currentUserId) && isUuid(postId)) {
-        if (nextSaved) {
-          await supabase
-            .from("post_saves")
-            .upsert({ post_id: postId, user_id: currentUserId });
-        } else {
-          await supabase
-            .from("post_saves")
-            .delete()
-            .eq("post_id", postId)
-            .eq("user_id", currentUserId);
+        const { error } = nextSaved
+          ? await supabase
+              .from("post_saves")
+              .upsert(
+                { post_id: postId, user_id: currentUserId },
+                { onConflict: "post_id,user_id", ignoreDuplicates: true }
+              )
+          : await supabase
+              .from("post_saves")
+              .delete()
+              .eq("post_id", postId)
+              .eq("user_id", currentUserId);
+
+        if (error) {
+          setPosts((prev) =>
+            prev.map((p) =>
+              p.id === postId ? { ...p, saved: prevSaved } : p
+            )
+          );
+          pushToast(error.message || "Could not save post.", "error");
+          return;
         }
       }
+
+      pushToast(nextSaved ? "Post saved." : "Removed from saved posts.");
     },
-    [posts, currentUserId]
+    [posts, currentUserId, pushToast]
   );
 
   const deletePost = useCallback(
@@ -1148,6 +1226,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     toggleTheme,
     logIn,
     signUp,
+    verifySignUpOtp,
     resendConfirmation,
     requestPasswordReset,
     updatePassword,

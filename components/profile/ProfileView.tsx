@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store";
@@ -9,6 +9,7 @@ import { cn, readImageFile } from "@/lib/utils";
 import { Avatar } from "@/components/ui/Avatar";
 import {
   BackIcon,
+  BookmarkIcon,
   CameraIcon,
   CloseIcon,
   SettingsIcon,
@@ -29,6 +30,7 @@ export function ProfileView({ username }: ProfileViewProps) {
     getConnectionStatus,
     updateProfile,
     deletePost,
+    toggleSave,
     pushToast,
     logout,
   } = useStore();
@@ -36,6 +38,12 @@ export function ProfileView({ username }: ProfileViewProps) {
 
   const searchParams = useSearchParams();
   const resolvedUsername = username ?? searchParams.get("u") ?? undefined;
+  const requestedTab = searchParams.get("tab") === "saved" ? "saved" : "posts";
+  const [postTab, setPostTab] = useState<"posts" | "saved">(requestedTab);
+
+  useEffect(() => {
+    setPostTab(requestedTab);
+  }, [requestedTab]);
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -73,6 +81,8 @@ export function ProfileView({ username }: ProfileViewProps) {
 
   const isMe = student.id === currentUser.id;
   const userPosts = posts.filter((p) => p.authorId === student.id);
+  const savedPosts = isMe ? posts.filter((p) => p.saved) : [];
+  const activeGridPosts = isMe && postTab === "saved" ? savedPosts : userPosts;
   const connectionCount = isMe
     ? Object.values(connections).filter((v) => v !== "none").length
     : null;
@@ -383,21 +393,51 @@ export function ProfileView({ username }: ProfileViewProps) {
       >
         <div className="vk-profile-posts-card__head">
           <div>
-            <h2 className="vk-profile-posts-card__title">Posts</h2>
+            <h2 className="vk-profile-posts-card__title">
+              {isMe && postTab === "saved" ? "Saved posts" : "Posts"}
+            </h2>
             {isMe && (
               <span className="vk-profile-posts-card__note">
-                Posts auto-delete after 7 days
+                {postTab === "saved"
+                  ? "Posts you bookmarked from the feed"
+                  : "Posts auto-delete after 7 days"}
               </span>
             )}
           </div>
           <span className="vk-profile-posts-card__count">
-            {userPosts.length} {userPosts.length === 1 ? "post" : "posts"}
+            {activeGridPosts.length}{" "}
+            {activeGridPosts.length === 1 ? "post" : "posts"}
           </span>
         </div>
 
-        {userPosts.length > 0 ? (
+        {isMe && (
+          <div className="vk-segmented" role="tablist" aria-label="Profile posts">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={postTab === "posts"}
+              aria-pressed={postTab === "posts"}
+              className="vk-segmented__btn"
+              onClick={() => setPostTab("posts")}
+            >
+              Posts ({userPosts.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={postTab === "saved"}
+              aria-pressed={postTab === "saved"}
+              className="vk-segmented__btn"
+              onClick={() => setPostTab("saved")}
+            >
+              Saved ({savedPosts.length})
+            </button>
+          </div>
+        )}
+
+        {activeGridPosts.length > 0 ? (
           <div className="vk-profile-grid">
-            {userPosts.map((post) => (
+            {activeGridPosts.map((post) => (
               <div key={post.id} className="vk-grid-tile-wrap">
                 <Link
                   href={`/post?id=${encodeURIComponent(post.id)}`}
@@ -422,7 +462,7 @@ export function ProfileView({ username }: ProfileViewProps) {
                   )}
                   <span className="vk-grid-tile__text">{post.body}</span>
                 </Link>
-                {isMe && (
+                {isMe && postTab === "posts" && (
                   <button
                     type="button"
                     className="vk-grid-tile__delete"
@@ -433,23 +473,43 @@ export function ProfileView({ username }: ProfileViewProps) {
                     <TrashIcon size={13} />
                   </button>
                 )}
+                {isMe && postTab === "saved" && (
+                  <button
+                    type="button"
+                    className="vk-grid-tile__delete"
+                    aria-label="Remove from saved"
+                    title="Remove from saved"
+                    onClick={() => void toggleSave(post.id)}
+                  >
+                    <BookmarkIcon filled size={13} />
+                  </button>
+                )}
               </div>
             ))}
           </div>
         ) : (
           <div className="vk-empty" style={{ margin: 0 }}>
-            <h3 className="vk-empty__title">No posts yet</h3>
+            <h3 className="vk-empty__title">
+              {isMe && postTab === "saved" ? "No saved posts" : "No posts yet"}
+            </h3>
             <p className="vk-empty__body">
-              {isMe
-                ? "Share your first post so classmates and campus peers can find you."
-                : `${student.name.split(" ")[0]} hasn’t shared any posts yet.`}
+              {isMe && postTab === "saved"
+                ? "Tap the bookmark icon on any post in your feed to save it here."
+                : isMe
+                  ? "Share your first post so classmates and campus peers can find you."
+                  : `${student.name.split(" ")[0]} hasn’t shared any posts yet.`}
             </p>
-            {isMe && (
+            {isMe && postTab === "posts" && (
               <Link
                 href="/new-post"
                 className="vk-btn vk-btn--primary vk-btn--sm"
               >
                 New post
+              </Link>
+            )}
+            {isMe && postTab === "saved" && (
+              <Link href="/" className="vk-btn vk-btn--primary vk-btn--sm">
+                Browse feed
               </Link>
             )}
           </div>

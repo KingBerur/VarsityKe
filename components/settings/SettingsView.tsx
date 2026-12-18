@@ -21,6 +21,7 @@ import {
   UserIcon,
 } from "@/components/ui/Icons";
 import { FeedbackSheet } from "@/components/settings/FeedbackSheet";
+import { ChangePasswordSheet } from "@/components/settings/ChangePasswordSheet";
 import {
   AboutSheet,
   APP_VERSION,
@@ -48,6 +49,7 @@ export function SettingsView() {
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const [aboutTopic, setAboutTopic] = useState<AboutTopic>(null);
 
   const savedCount = useMemo(
@@ -68,6 +70,8 @@ export function SettingsView() {
     matches("campus") ||
     matches("course") ||
     matches("connections") ||
+    matches("change password") ||
+    matches("password") ||
     matches("profiles on this device") ||
     matches("switch profile") ||
     matches("add profile");
@@ -196,6 +200,30 @@ export function SettingsView() {
                   </span>
                 </Link>
               )}
+
+              {isLiveBackend &&
+                (matches("change password") || matches("password")) && (
+                  <button
+                    type="button"
+                    className="vk-settings-row"
+                    onClick={() => setPasswordOpen(true)}
+                  >
+                    <span className="vk-settings-row__left">
+                      <span className="vk-settings-row__icon">
+                        <ShieldIcon size={20} />
+                      </span>
+                      <span className="vk-settings-row__label">
+                        Change password
+                      </span>
+                    </span>
+                    <span className="vk-settings-row__right">
+                      <span className="vk-settings-row__value">
+                        {currentUser.email}
+                      </span>
+                      <ChevronRightIcon size={16} />
+                    </span>
+                  </button>
+                )}
             </div>
 
             {(matches("profiles on this device") ||
@@ -344,17 +372,7 @@ export function SettingsView() {
             <h2 className="vk-settings-group__title">Data &amp; session</h2>
             <div className="vk-settings-card">
               {matches("saved posts") && (
-                <button
-                  type="button"
-                  className="vk-settings-row"
-                  onClick={() =>
-                    pushToast(
-                      savedCount === 0
-                        ? "No saved posts yet. Tap the bookmark icon on any post to save it."
-                        : `You have ${savedCount} saved ${savedCount === 1 ? "post" : "posts"}.`
-                    )
-                  }
-                >
+                <Link href="/profile?tab=saved" className="vk-settings-row">
                   <span className="vk-settings-row__left">
                     <span className="vk-settings-row__icon">
                       <BookmarkIcon size={20} />
@@ -365,7 +383,7 @@ export function SettingsView() {
                     <span className="vk-settings-row__value">{savedCount}</span>
                     <ChevronRightIcon size={16} />
                   </span>
-                </button>
+                </Link>
               )}
 
               {matches("reset demo data") && (
@@ -502,6 +520,10 @@ export function SettingsView() {
         )}
       </div>
       <FeedbackSheet open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+      <ChangePasswordSheet
+        open={passwordOpen}
+        onClose={() => setPasswordOpen(false)}
+      />
       <AboutSheet topic={aboutTopic} onClose={() => setAboutTopic(null)} />
     </div>
   );

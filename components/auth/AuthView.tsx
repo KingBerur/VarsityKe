@@ -9,6 +9,7 @@ export function AuthView() {
   const {
     logIn,
     signUp,
+    verifySignUpOtp,
     resendConfirmation,
     requestPasswordReset,
     updatePassword,
@@ -21,6 +22,7 @@ export function AuthView() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [otpCode, setOtpCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
@@ -31,6 +33,7 @@ export function AuthView() {
     setError(null);
     setInfo(null);
     setPendingEmail(null);
+    setOtpCode("");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -95,7 +98,12 @@ export function AuthView() {
     try {
       if (mode === "login") {
         const err = await logIn(email, password);
-        if (err) setError(err);
+        if (err) {
+          setError(err);
+          if (/confirm/i.test(err)) {
+            setPendingEmail(email.trim().toLowerCase());
+          }
+        }
       } else {
         const res = await signUp(email, password);
         if (res.error) {
@@ -104,7 +112,7 @@ export function AuthView() {
           const clean = email.trim().toLowerCase();
           setPendingEmail(clean);
           setInfo(
-            `Account created for ${clean}. Open the verification link in your inbox, then log in.`
+            `Account created for ${clean}. Open the verification link in your email (or enter a 6-digit code if shown), then log in.`
           );
         }
       }
@@ -123,6 +131,34 @@ export function AuthView() {
       else setInfo(`Verification email resent to ${pendingEmail}.`);
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!pendingEmail || !otpCode.trim() || submitting) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      const err = await verifySignUpOtp(pendingEmail, otpCode);
+      if (err) setError(err);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleVerifiedLogin = async () => {
+    if (!pendingEmail || submitting) return;
+    setMode("login");
+    setEmail(pendingEmail);
+    if (password.length >= 6) {
+      setError(null);
+      setSubmitting(true);
+      try {
+        const err = await logIn(pendingEmail, password);
+        if (err) setError(err);
+      } finally {
+        setSubmitting(false);
+      }
     }
   };
 
@@ -170,15 +206,46 @@ export function AuthView() {
           <div className="vk-alert vk-alert--info" role="status">
             <p>{info}</p>
             {pendingEmail && (
-              <button
-                type="button"
-                className="vk-btn vk-btn--secondary vk-btn--sm"
-                style={{ marginTop: "10px" }}
-                disabled={submitting}
-                onClick={handleResend}
-              >
-                Resend verification email
-              </button>
+              <div className="vk-auth-verify">
+                <div className="vk-auth-verify__code">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    className="vk-input"
+                    placeholder="6-digit code (optional)"
+                    aria-label="Email verification code"
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="vk-btn vk-btn--primary vk-btn--sm"
+                    disabled={submitting || !otpCode.trim()}
+                    onClick={handleVerifyOtp}
+                  >
+                    Verify
+                  </button>
+                </div>
+                <div className="vk-auth-verify__actions">
+                  <button
+                    type="button"
+                    className="vk-btn vk-btn--secondary vk-btn--sm"
+                    disabled={submitting}
+                    onClick={handleVerifiedLogin}
+                  >
+                    I&apos;ve verified — Log in
+                  </button>
+                  <button
+                    type="button"
+                    className="vk-btn vk-btn--ghost vk-btn--sm"
+                    disabled={submitting}
+                    onClick={handleResend}
+                  >
+                    Resend email
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         )}

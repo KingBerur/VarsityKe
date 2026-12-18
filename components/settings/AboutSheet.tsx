@@ -12,7 +12,7 @@ import { useStore } from "@/lib/store";
 
 export type AboutTopic = "privacy" | "terms" | "update" | null;
 
-export const APP_VERSION = "0.1.0";
+export const APP_VERSION = "0.2.0";
 
 interface AboutSheetProps {
   topic: AboutTopic;
@@ -243,9 +243,9 @@ export function AboutSheet({ topic, onClose }: AboutSheetProps) {
               <div className="vk-about-doc__section">
                 <h3>What’s in v{APP_VERSION}</h3>
                 <ul className="vk-about-update__notes">
-                  <li>6-tab navigation bar with Communities and spacing fixes</li>
-                  <li>Automatic 7-day post expiration &amp; profile post delete</li>
-                  <li>Live Supabase Auth, Realtime DMs, and multi-profile switching</li>
+                  <li>Working Like, Share sheet (device share, copy link, send to chat), and Saved posts tab</li>
+                  <li>Full Supabase Auth (email verification, OTP code support, password reset &amp; in-app change password)</li>
+                  <li>6-tab navigation bar, automatic 7-day post expiration, and Pomade™ branding</li>
                 </ul>
               </div>
 

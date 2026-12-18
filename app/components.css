@@ -2665,6 +2665,98 @@
   margin-left: 1px;
 }
 
+/* Share sheet & auth verification helpers */
+.vk-share-sheet__body {
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.vk-share-sheet__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vk-share-sheet__actions > .vk-btn {
+  flex: 1 1 auto;
+}
+
+.vk-share-sheet__send {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vk-share-sheet__peers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.vk-share-sheet__peer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 2px;
+}
+
+.vk-share-sheet__peer-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.vk-share-sheet__peer-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vk-share-sheet__peer-meta strong {
+  font-size: 0.88rem;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vk-share-sheet__peer-meta span {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vk-auth-verify {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.vk-auth-verify__code {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.vk-auth-verify__code .vk-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+}
+
+.vk-auth-verify__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* ---------- Post media (Instagram-style photos & videos) ---------- */
 .vk-post-media__media {
   position: absolute;

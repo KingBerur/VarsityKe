@@ -14,6 +14,7 @@ import {
   ShareIcon,
   TrashIcon,
 } from "@/components/ui/Icons";
+import { ShareSheet } from "./ShareSheet";
 
 interface PostCardProps {
   post: Post;
@@ -21,10 +22,11 @@ interface PostCardProps {
 }
 
 export function PostCard({ post, author }: PostCardProps) {
-  const { currentUser, toggleLike, toggleSave, deletePost, pushToast } =
+  const { currentUser, toggleLike, toggleSave, deletePost } =
     useStore();
   const [heartFlash, setHeartFlash] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const lastTapRef = useRef<number>(0);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -42,7 +44,8 @@ export function PostCard({ post, author }: PostCardProps) {
   const avatarVariant = isMe ? "gradient" : author.avatarVariant;
 
   const triggerLikeFlash = () => {
-    toggleLike(post.id, true);
+    lastTapRef.current = 0;
+    void toggleLike(post.id, true);
     setHeartFlash(true);
     window.setTimeout(() => setHeartFlash(false), 650);
   };
@@ -51,22 +54,13 @@ export function PostCard({ post, author }: PostCardProps) {
     const now = Date.now();
     if (now - lastTapRef.current < 320) {
       triggerLikeFlash();
-      lastTapRef.current = 0;
     } else {
       lastTapRef.current = now;
     }
   };
 
-  const handleShare = async () => {
-    const shareText = `${author.name} (${author.institution}): “${post.body}”`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareText);
-      }
-      pushToast("Post copied to clipboard.");
-    } catch {
-      pushToast("Share ready.");
-    }
+  const handleShare = () => {
+    setShareOpen(true);
   };
 
   return (
@@ -278,6 +272,12 @@ export function PostCard({ post, author }: PostCardProps) {
           </Link>
         </div>
       </footer>
+      <ShareSheet
+        post={post}
+        author={author}
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+      />
     </article>
   );
 }

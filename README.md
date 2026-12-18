@@ -6,7 +6,7 @@ VarsityKe is a campus community app for students in Kenya. It includes a Next.js
 
 Get app downloads and release notes from [GitHub Releases](https://github.com/KingBerur/VarsityKe/releases).
 
-The `VarsityKe-v0.1.0-web.zip` file is a static web export. It is not an installable phone app. The Capacitor projects for Android and iOS are in `android/` and `ios/`.
+The `VarsityKe-v0.2.0-web.zip` file is a static web export. It is not an installable phone app. The Capacitor projects for Android and iOS are in `android/` and `ios/`.
 
 ## Live accounts and data
 
@@ -60,7 +60,7 @@ npm run build
 npm run desktop:package
 ```
 
-The installer is written to `dist-pc/VarsityKe-Setup-0.1.0.exe`. To build it on GitHub, open **Actions → Build Windows installer → Run workflow** and select the release tag. The workflow uploads the installer to that release.
+The installer is written to `dist-pc/VarsityKe-Setup-0.2.0.exe`. To build it on GitHub, open **Actions → Build Windows installer → Run workflow** and select the release tag. The workflow uploads the installer to that release.
 
 ### Configure the live backend
 

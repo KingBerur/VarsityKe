@@ -6,7 +6,7 @@ on:
       release_tag:
         description: Existing GitHub release to attach the installer to
         required: true
-        default: v0.1.0
+        default: v0.2.0
 
 permissions:
   contents: write
@@ -46,7 +46,11 @@ jobs:
         run: npm run desktop:package
 
       - name: Upload installer to the GitHub release
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
-        run: gh release upload "$env:RELEASE_TAG" dist-pc/VarsityKe-Setup-0.1.0.exe --clobber
+        run: |
+          $installer = Get-ChildItem -Path dist-pc -Filter "VarsityKe-Setup-*.exe" | Select-Object -First 1
+          if (-not $installer) { throw "No installer found in dist-pc/" }
+          gh release upload "$env:RELEASE_TAG" "$($installer.FullName)" --clobber
