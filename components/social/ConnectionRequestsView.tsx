@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { useSocial } from "@/lib/social/store";
 import { useStore } from "@/lib/store";
-import { SUGGESTED_IDS } from "@/lib/social/data";
+import { computeMatch } from "@/lib/utils";
 import { Avatar } from "@/components/ui/Avatar";
 import { BackIcon, UserIcon } from "@/components/ui/Icons";
 import { cn, timeAgo } from "@/lib/utils";
@@ -31,11 +31,17 @@ export function ConnectionRequestsView() {
   );
 
   const suggested = useMemo(() => {
-    const requestedIds = new Set(requests.map((r) => r.studentId));
-    return SUGGESTED_IDS.map((id) => getStudent(id))
-      .filter((s): s is NonNullable<typeof s> => Boolean(s))
-      .filter((s) => s.id !== currentUser.id && !requestedIds.has(s.id));
-  }, [requests, getStudent, currentUser.id]);
+    return students
+      .filter((s) => s.id !== currentUser.id && getConnectionStatus(s.id) === "none")
+      .map((student) => ({ student, match: computeMatch(student, currentUser) }))
+      .sort((a, b) =>
+        b.match.score - a.match.score ||
+        Number(b.student.online) - Number(a.student.online) ||
+        a.student.name.localeCompare(b.student.name)
+      )
+      .slice(0, 4)
+      .map(({ student }) => student);
+  }, [students, currentUser, getConnectionStatus]);
 
   return (
     <div>
@@ -167,7 +173,8 @@ export function ConnectionRequestsView() {
         {suggested.length > 0 ? (
           <ul className="vk-cn__list">
             {suggested.map((s) => {
-              const requested = getConnectionStatus(s.id) === "requested";
+              const connectionStatus = getConnectionStatus(s.id);
+              const requested = connectionStatus !== "none";
               return (
                 <li key={s.id} className="vk-cn__row">
                   <Link
@@ -195,9 +202,16 @@ export function ConnectionRequestsView() {
                       requested ? "vk-btn--secondary" : "vk-btn--primary"
                     )}
                     aria-pressed={requested}
+                    disabled={connectionStatus === "connected"}
                     onClick={() => toggleConnect(s.id)}
                   >
-                    {requested ? "Requested" : "Connect"}
+                    {connectionStatus === "incoming"
+                      ? "Accept request"
+                      : connectionStatus === "connected"
+                        ? "Connected"
+                        : connectionStatus === "requested"
+                          ? "Requested"
+                          : "Connect"}
                   </button>
                 </li>
               );
@@ -205,7 +219,7 @@ export function ConnectionRequestsView() {
           </ul>
         ) : (
           <p className="vk-cn__empty-inline">
-            You’ve connected with everyone suggested. Check Discover for more.
+            New student profiles will appear here when they join.
           </p>
         )}
       </section>

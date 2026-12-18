@@ -58,7 +58,7 @@ interface Persisted {
 
 export function SocialProvider({ children }: { children: React.ReactNode }) {
   const shared = useSharedStore();
-  const { students, currentUser, isLiveBackend, pushToast } = shared;
+  const { students, currentUser, isLiveBackend, pushToast, toggleConnect } = shared;
   const currentUserId = currentUser.id;
 
   const [notifications, setNotifications] = useState<SocialNotification[]>(
@@ -196,19 +196,14 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
 
   const acceptRequest = useCallback(
     (id: string) => {
+      const target = requests.find((request) => request.id === id);
       setRequests((prev) =>
         prev.map((r) => (r.id === id ? { ...r, status: "accepted" } : r))
       );
-      const supabase = getSupabaseClient();
-      if (supabase && isLiveBackend && isUuid(id)) {
-        void supabase
-          .from("connections")
-          .update({ status: "accepted", updated_at: new Date().toISOString() })
-          .eq("id", id);
-      }
+      if (target?.direction === "incoming") void toggleConnect(target.studentId);
       pushToast("Connection request accepted.");
     },
-    [isLiveBackend, pushToast]
+    [requests, toggleConnect, isLiveBackend, pushToast]
   );
 
   const declineRequest = useCallback(

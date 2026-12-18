@@ -21,13 +21,25 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install packages
         run: npm ci
 
+      - name: Verify live backend secrets
+        shell: pwsh
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if (-not $env:NEXT_PUBLIC_SUPABASE_URL) { throw "Add NEXT_PUBLIC_SUPABASE_URL to repository Actions secrets." }
+          if (-not $env:NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) { throw "Add NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY to repository Actions secrets." }
+
       - name: Export the web app
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
         run: npm run build
 
       - name: Build Windows installer

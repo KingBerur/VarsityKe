@@ -110,7 +110,7 @@ export function CommunityCreate() {
       visibility,
       rules,
     });
-    router.push(`/communities/${id}`);
+    router.push(`/community?id=${encodeURIComponent(id)}`);
   };
 
   return (

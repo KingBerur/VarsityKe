@@ -271,9 +271,8 @@
 .vk-cn__meta {
   color: var(--text-secondary);
   font-size: 0.8rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 .vk-cn__time {
   color: var(--text-muted);
@@ -283,6 +282,29 @@
   display: inline-flex;
   gap: 8px;
   flex: none;
+}
+
+@media (max-width: 380px) {
+  .vk-ntf__head-actions {
+    max-width: 46%;
+    gap: 5px;
+  }
+
+  .vk-ntf__mark-all {
+    white-space: normal;
+    text-align: right;
+    line-height: 1.2;
+    font-size: 0.74rem;
+  }
+
+  .vk-cn__row {
+    flex-wrap: wrap;
+  }
+
+  .vk-cn__actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
 }
 .vk-cn__pill {
   flex: none;

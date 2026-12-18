@@ -4,6 +4,7 @@ import { useMemo, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store";
+import { useMessages } from "@/lib/messages/store";
 import { cn, readImageFile } from "@/lib/utils";
 import { Avatar } from "@/components/ui/Avatar";
 import {
@@ -24,7 +25,6 @@ export function ProfileView({ username }: ProfileViewProps) {
     currentUser,
     posts,
     connections,
-    chats,
     toggleConnect,
     getConnectionStatus,
     updateProfile,
@@ -32,6 +32,7 @@ export function ProfileView({ username }: ProfileViewProps) {
     pushToast,
     logout,
   } = useStore();
+  const { conversations, requests } = useMessages();
 
   const searchParams = useSearchParams();
   const resolvedUsername = username ?? searchParams.get("u") ?? undefined;
@@ -73,10 +74,23 @@ export function ProfileView({ username }: ProfileViewProps) {
   const isMe = student.id === currentUser.id;
   const userPosts = posts.filter((p) => p.authorId === student.id);
   const connectionCount = isMe
-    ? Object.values(connections).filter((v) => v === "requested").length
-    : 12;
-  const chatCount = isMe ? chats.length : 1;
-  const requested = getConnectionStatus(student.id) === "requested";
+    ? Object.values(connections).filter((v) => v !== "none").length
+    : null;
+  const chatCount = conversations.length;
+  const pendingMessageRequests = requests.filter((request) => request.status === "pending");
+  const firstRequest = pendingMessageRequests[0];
+  const requestSender = firstRequest
+    ? students.find((candidate) => candidate.id === firstRequest.senderId)
+    : undefined;
+  const latestConversation = [...conversations].sort(
+    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+  )[0];
+  const latestMessage = latestConversation?.messages.at(-1);
+  const latestPeer = latestConversation
+    ? students.find((candidate) => candidate.id === latestConversation.peerId)
+    : undefined;
+  const connectionStatus = getConnectionStatus(student.id);
+  const requested = connectionStatus !== "none";
 
   const handleAvatarUpload = async (
     e: React.ChangeEvent<HTMLInputElement>
@@ -222,7 +236,7 @@ export function ProfileView({ username }: ProfileViewProps) {
             </Link>
           ) : (
             <div className="vk-stat">
-              <span className="vk-stat__value">{connectionCount}</span>
+              <span className="vk-stat__value">Private</span>
               <span className="vk-stat__label">Connections</span>
             </div>
           )}
@@ -239,7 +253,7 @@ export function ProfileView({ username }: ProfileViewProps) {
             </Link>
           ) : (
             <span className="vk-profile__chats-pill">
-              {chatCount} {chatCount === 1 ? "Chat" : "Chats"}
+              Message privately
             </span>
           )}
         </div>
@@ -270,9 +284,16 @@ export function ProfileView({ username }: ProfileViewProps) {
                   requested ? "vk-btn--secondary" : "vk-btn--primary"
                 )}
                 aria-pressed={requested}
+                disabled={connectionStatus === "connected"}
                 onClick={() => toggleConnect(student.id)}
               >
-                {requested ? "Requested" : "Connect"}
+                {connectionStatus === "incoming"
+                  ? "Accept request"
+                  : connectionStatus === "connected"
+                    ? "Connected"
+                    : connectionStatus === "requested"
+                      ? "Requested"
+                      : "Connect"}
               </button>
               <Link
                 href={`/chats?with=${student.id}`}
@@ -318,6 +339,32 @@ export function ProfileView({ username }: ProfileViewProps) {
               New post
             </Link>
           </div>
+
+          <div className="vk-bento-card vk-profile-messages-card">
+            <div className="vk-profile-messages-card__body">
+              <span className="vk-bento-card__eyebrow">Messages</span>
+              <p className="vk-bento-card__sub" style={{ marginTop: "5px", color: "var(--text)" }}>
+                {latestMessage && latestPeer
+                  ? `${latestPeer.name}: ${latestMessage.body || "Sent an attachment"}`
+                  : "Your conversations and new message requests appear here."}
+              </p>
+              {pendingMessageRequests.length > 0 && (
+                <div className="vk-profile-messages-card__request-summary">
+                  <p>
+                    {pendingMessageRequests.length} pending message {pendingMessageRequests.length === 1 ? "request" : "requests"}
+                    {requestSender ? ` · ${requestSender.name}` : ""}
+                  </p>
+                  {firstRequest && <p>{firstRequest.message.body}</p>}
+                  <Link href="/chats/requests" className="vk-profile-messages-card__requests">
+                    Review requests
+                  </Link>
+                </div>
+              )}
+            </div>
+            <Link href="/chats" className="vk-btn vk-btn--secondary vk-btn--sm vk-pill-action">
+              Open inbox · {chatCount}
+            </Link>
+          </div>
         </section>
       ) : (
         student.bio?.trim() && (
@@ -353,7 +400,7 @@ export function ProfileView({ username }: ProfileViewProps) {
             {userPosts.map((post) => (
               <div key={post.id} className="vk-grid-tile-wrap">
                 <Link
-                  href={`/posts/${post.id}`}
+                  href={`/post?id=${encodeURIComponent(post.id)}`}
                   className={cn(
                     "vk-grid-tile",
                     `vk-post-media--${post.tone}`,

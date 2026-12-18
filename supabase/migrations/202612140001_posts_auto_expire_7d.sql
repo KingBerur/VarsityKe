@@ -34,10 +34,14 @@ end;
 $$;
 
 -- Run hourly purge automatically when pg_cron is enabled on the Supabase project
+create extension if not exists pg_cron;
+
 do $$
 begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
-    perform cron.unschedule('varsityke_purge_expired_posts');
+    if exists (select 1 from cron.job where jobname = 'varsityke_purge_expired_posts') then
+      perform cron.unschedule('varsityke_purge_expired_posts');
+    end if;
     perform cron.schedule(
       'varsityke_purge_expired_posts',
       '0 * * * *',

@@ -11,16 +11,20 @@ import {
   ChevronRightIcon,
   CloseIcon,
   ContrastIcon,
+  FeedbackIcon,
   LogOutIcon,
   RefreshIcon,
   SearchIcon,
   UserIcon,
 } from "@/components/ui/Icons";
+import { FeedbackSheet } from "@/components/settings/FeedbackSheet";
 
 export function SettingsView() {
   const {
     currentUser,
     isLiveBackend,
+    savedAccounts,
+    activeAccountKey,
     posts,
     connections,
     theme,
@@ -28,11 +32,14 @@ export function SettingsView() {
     updateProfile,
     resetDemoData,
     logout,
+    addAccountProfile,
+    switchAccountProfile,
     pushToast,
   } = useStore();
 
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   const savedCount = useMemo(
     () => posts.filter((p) => p.saved).length,
@@ -51,7 +58,10 @@ export function SettingsView() {
     matches("edit profile") ||
     matches("campus") ||
     matches("course") ||
-    matches("connections");
+    matches("connections") ||
+    matches("profiles on this device") ||
+    matches("switch profile") ||
+    matches("add profile");
   const showPreferences =
     matches("appearance") ||
     matches("theme") ||
@@ -63,6 +73,11 @@ export function SettingsView() {
     matches("saved posts") ||
     matches("reset demo data") ||
     matches("log out");
+  const showHelp =
+    matches("feedback") ||
+    matches("help") ||
+    matches("contact") ||
+    matches("support");
 
   return (
     <div>
@@ -166,6 +181,45 @@ export function SettingsView() {
                 </Link>
               )}
             </div>
+
+            {(matches("profiles on this device") ||
+              matches("switch profile") ||
+              matches("add profile")) && (
+              <div className="vk-settings-card vk-settings-accounts" aria-label="Profiles on this device">
+                <p className="vk-settings-accounts__hint">Switch between accounts saved on this device.</p>
+                {savedAccounts.map((account) => (
+                  <div className="vk-settings-account" key={account.key}>
+                    <span className="vk-settings-account__identity">
+                      <span className="vk-settings-row__icon"><UserIcon size={19} /></span>
+                      <span className="vk-settings-account__text">
+                        <strong>{account.name || account.username || account.email}</strong>
+                        {account.name && <span>{account.email}</span>}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      className="vk-btn vk-btn--secondary vk-btn--sm"
+                      disabled={account.key === activeAccountKey}
+                      onClick={() => switchAccountProfile(account.key)}
+                    >
+                      {account.key === activeAccountKey ? "Active" : "Switch"}
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className="vk-settings-row vk-settings-accounts__add"
+                  onClick={addAccountProfile}
+                >
+                  <span className="vk-settings-row__left">
+                    <span className="vk-settings-row__icon"><UserIcon size={19} /></span>
+                    <span className="vk-settings-row__label">Add profile</span>
+                  </span>
+                  <ChevronRightIcon size={16} />
+                </button>
+                <p className="vk-settings-accounts__hint">Your password isn’t saved. Each account keeps its own sign-in on this device.</p>
+              </div>
+            )}
           </section>
         )}
 
@@ -239,6 +293,32 @@ export function SettingsView() {
                   </span>
                 </Link>
               )}
+            </div>
+          </section>
+        )}
+
+        {showHelp && (
+          <section className="vk-settings-group" aria-label="Help and feedback">
+            <h2 className="vk-settings-group__title">Help &amp; feedback</h2>
+            <div className="vk-settings-card">
+              <button
+                type="button"
+                className="vk-settings-row"
+                onClick={() => setFeedbackOpen(true)}
+              >
+                <span className="vk-settings-row__left">
+                  <span className="vk-settings-row__icon">
+                    <FeedbackIcon size={20} />
+                  </span>
+                  <span className="vk-settings-row__label">Send feedback</span>
+                </span>
+                <span className="vk-settings-row__right">
+                  <span className="vk-settings-row__value">
+                    ryanberur77@gmail.com
+                  </span>
+                  <ChevronRightIcon size={16} />
+                </span>
+              </button>
             </div>
           </section>
         )}
@@ -329,6 +409,7 @@ export function SettingsView() {
           </div>
         )}
       </div>
+      <FeedbackSheet open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </div>
   );
 }

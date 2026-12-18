@@ -18,7 +18,7 @@ const FEED_TABS: Array<{ id: FeedTab; label: string }> = [
 ];
 
 export function HomeView() {
-  const { students, currentUser, posts, chats, pushToast } = useStore();
+  const { students, currentUser, posts, chats } = useStore();
   const [tab, setTab] = useState<FeedTab>("for-you");
 
   const studentById = useMemo(
@@ -71,8 +71,6 @@ export function HomeView() {
     });
   }, [posts, studentById, currentUser, tab]);
 
-  const storyToast = () => pushToast("Stories are coming soon.");
-
   return (
     <div>
       <header className="vk-topbar">
@@ -110,7 +108,7 @@ export function HomeView() {
         </div>
       </header>
 
-      <section className="vk-campus-presence" aria-label="Campus stories">
+      <section className="vk-campus-presence" aria-label="Campus presence">
         <div className="vk-campus-presence__heading">
           <div>
             <span className="vk-campus-presence__eyebrow">YOUR CAMPUS</span>
@@ -121,34 +119,13 @@ export function HomeView() {
             {onlineStudents.length} online
           </span>
         </div>
-        <div className="vk-stories" aria-label="Stories">
-          <button
-            type="button"
-            className="vk-story"
-            onClick={storyToast}
-            aria-label="Your story (coming soon)"
-          >
-            <span className="vk-story__ring vk-story__ring--self">
-              <Avatar
-                name={currentUser.name || "You"}
-                size={52}
-                variant="gradient"
-                src={currentUser.avatarImage}
-              />
-              <span className="vk-story__add-badge" aria-hidden="true">
-                +
-              </span>
-            </span>
-            <span className="vk-story__name">Your story</span>
-          </button>
-
+        <div className="vk-stories" aria-label="Students online">
           {onlineStudents.map((stu) => (
-            <button
+            <Link
               key={stu.id}
-              type="button"
               className="vk-story"
-              onClick={storyToast}
-              aria-label={`${stu.name}’s story (coming soon)`}
+              href={`/profile?u=${encodeURIComponent(stu.username)}`}
+              aria-label={`View ${stu.name}’s profile`}
             >
               <span className="vk-story__ring">
                 <span className="vk-story__gap">
@@ -162,8 +139,13 @@ export function HomeView() {
                 </span>
               </span>
               <span className="vk-story__name">{stu.name.split(" ")[0]}</span>
-            </button>
+            </Link>
           ))}
+          {onlineStudents.length === 0 && (
+            <p className="vk-campus-presence__empty">
+              No other students are online right now.
+            </p>
+          )}
         </div>
       </section>
 

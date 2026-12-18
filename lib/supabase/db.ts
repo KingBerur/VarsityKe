@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Post, PostTone, Student, StudyYear } from "@/lib/types";
+import type { ConnectionStatus, Post, PostTone, Student, StudyYear } from "@/lib/types";
 import type {
   Comment,
   ConnectionRequest,
@@ -159,7 +159,7 @@ export async function fetchConnectionsMap(
   supabase: SupabaseClient,
   userId: string
 ): Promise<{
-  statusMap: Record<string, "none" | "requested">;
+  statusMap: Record<string, ConnectionStatus>;
   requests: ConnectionRequest[];
 }> {
   const { data } = await supabase
@@ -168,14 +168,16 @@ export async function fetchConnectionsMap(
     .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
     .order("created_at", { ascending: false });
 
-  const statusMap: Record<string, "none" | "requested"> = {};
+  const statusMap: Record<string, ConnectionStatus> = {};
   const requests: ConnectionRequest[] = [];
 
   for (const row of data ?? []) {
     const incoming = row.addressee_id === userId;
     const peerId = incoming ? String(row.requester_id) : String(row.addressee_id);
-    if (row.status === "requested" || row.status === "accepted") {
-      statusMap[peerId] = "requested";
+    if (row.status === "accepted") {
+      statusMap[peerId] = "connected";
+    } else if (row.status === "requested") {
+      statusMap[peerId] = incoming ? "incoming" : "requested";
     }
     requests.push({
       id: String(row.id),
@@ -496,6 +498,16 @@ export async function ensureConversation(
     return { id: String(existing.id), topic: String(existing.topic) };
   }
 
+  const { data: acceptedConnection } = await supabase
+    .from("connections")
+    .select("id")
+    .eq("status", "accepted")
+    .or(
+      `and(requester_id.eq.${currentUserId},addressee_id.eq.${peerId}),and(requester_id.eq.${peerId},addressee_id.eq.${currentUserId})`
+    )
+    .maybeSingle();
+  const isRequest = !acceptedConnection;
+
   const newId = crypto.randomUUID();
   const topic = `dm:${newId}:messages`;
 
@@ -504,8 +516,8 @@ export async function ensureConversation(
     pair_key: pairKey,
     topic,
     created_by: currentUserId,
-    is_request: false,
-    request_status: "accepted",
+    is_request: isRequest,
+    request_status: isRequest ? "pending" : "accepted",
   });
 
   if (convErr) {

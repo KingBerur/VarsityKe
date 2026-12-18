@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { DEFAULT_ACCOUNT_KEY, getActiveAccountKey } from "./accounts";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
 const SUPABASE_KEY =
@@ -6,7 +7,7 @@ const SUPABASE_KEY =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
   "";
 
-let cachedClient: SupabaseClient | null = null;
+const cachedClients = new Map<string, SupabaseClient>();
 
 function isValidHttpUrl(value: string): boolean {
   if (!value) return false;
@@ -28,16 +29,20 @@ export function isSupabaseConfigured(): boolean {
 /**
  * Singleton browser Supabase client for static Next.js export and Capacitor APK.
  */
-export function getSupabaseClient(): SupabaseClient | null {
+export function getSupabaseClient(accountKey = getActiveAccountKey()): SupabaseClient | null {
   if (!isSupabaseConfigured()) return null;
   if (typeof window === "undefined") return null;
 
-  if (!cachedClient) {
-    cachedClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  let client = cachedClients.get(accountKey);
+  if (!client) {
+    client = createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
+        ...(accountKey !== DEFAULT_ACCOUNT_KEY
+          ? { storageKey: `varsityke.auth.${accountKey}` }
+          : {}),
       },
       realtime: {
         params: {
@@ -45,9 +50,10 @@ export function getSupabaseClient(): SupabaseClient | null {
         },
       },
     });
+    cachedClients.set(accountKey, client);
   }
 
-  return cachedClient;
+  return client;
 }
 
 const UUID_RE =

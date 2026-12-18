@@ -91,7 +91,7 @@ export function CommunityMembers({ communityId }: { communityId: string }) {
     <div className="vk-comm-members">
       <header className="vk-comm-members__header">
         <Link
-          href={`/communities/${community.id}`}
+          href={`/community?id=${encodeURIComponent(community.id)}`}
           className="vk-icon-btn"
           aria-label="Back to community"
         >

@@ -28,6 +28,15 @@ import {
   fetchPostsForUser,
 } from "./supabase/db";
 import { subscribeCampusPresence } from "./supabase/realtime";
+import {
+  ACCOUNT_CHANGED_EVENT,
+  activateAccount,
+  createAccountKey,
+  getActiveAccountKey,
+  getSavedAccounts,
+  saveAccount,
+  type SavedAccount,
+} from "./supabase/accounts";
 import { uploadMediaAsset } from "./supabase/storage";
 import type {
   AuthStage,
@@ -75,6 +84,8 @@ interface StoreValue {
   authReady: boolean;
   passwordRecovery: boolean;
   isLiveBackend: boolean;
+  savedAccounts: SavedAccount[];
+  activeAccountKey: string | null;
   theme: "dark" | "light";
   students: Student[];
   currentUser: Student;
@@ -103,6 +114,8 @@ interface StoreValue {
   toggleConnect: (studentId: string) => Promise<void>;
   sendMessage: (peerId: string, body: string) => Promise<void>;
   resetDemoData: () => Promise<void>;
+  addAccountProfile: () => void;
+  switchAccountProfile: (key: string) => void;
   pushToast: (message: string, tone?: ToastItem["tone"]) => void;
   dismissToast: (id: number) => void;
 }
@@ -119,7 +132,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [students, setStudents] = useState<Student[]>(
     isLiveBackend ? [] : INITIAL_STUDENTS
   );
-  const [currentUserId, setCurrentUserId] = useState<string>(CURRENT_USER_ID);
+  const [currentUserId, setCurrentUserId] = useState<string>("");
   const [posts, setPosts] = useState<Post[]>(() =>
     isLiveBackend ? [] : createInitialPosts()
   );
@@ -133,6 +146,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
+  const [activeAccountKey, setActiveAccountKey] = useState<string | null>(null);
+  const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
+
+  useEffect(() => {
+    setActiveAccountKey(getActiveAccountKey());
+    setSavedAccounts(getSavedAccounts());
+
+    const handleAccountChanged = () => {
+      setAuthStage("logged_out");
+      setHydrated(false);
+      setPasswordRecovery(false);
+      setStudents([]);
+      setCurrentUserId("");
+      setPosts([]);
+      setConnections({});
+      setChats([]);
+      setOnlineIds(new Set());
+      setActiveAccountKey(getActiveAccountKey());
+      setSavedAccounts(getSavedAccounts());
+    };
+    window.addEventListener(ACCOUNT_CHANGED_EVENT, handleAccountChanged);
+    return () =>
+      window.removeEventListener(ACCOUNT_CHANGED_EVENT, handleAccountChanged);
+  }, []);
 
   const dismissToast = useCallback((id: number) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -161,6 +198,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           fetchConnectionsMap(supabase, uid),
           fetchConversationsForUser(supabase, uid),
         ]);
+
+        const saved = saveAccount({
+          key: activeAccountKey ?? getActiveAccountKey(),
+          userId: uid,
+          email: emailHint ?? "",
+          ...(profileRes.meRow?.name ? { name: profileRes.meRow.name } : {}),
+          ...(profileRes.meRow?.username
+            ? { username: profileRes.meRow.username }
+            : {}),
+        });
+        setSavedAccounts(saved);
 
         let nextStudents = profileRes.students;
         if (!profileRes.meRow) {
@@ -211,7 +259,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         );
       }
     },
-    [pushToast]
+    [activeAccountKey, pushToast]
   );
 
   // Initial hydration (Supabase session OR local prototype storage)
@@ -219,7 +267,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const attr = document.documentElement.getAttribute("data-theme");
     setTheme(attr === "light" ? "light" : "dark");
 
-    const supabase = getSupabaseClient();
+    if (!activeAccountKey) return;
+    const supabase = getSupabaseClient(activeAccountKey);
     if (!supabase) {
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -293,7 +342,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
       sub.subscription.unsubscribe();
     };
-  }, [hydrateFromSupabase]);
+  }, [hydrateFromSupabase, activeAccountKey]);
 
   // Automatically prune posts older than 7 days on an interval and on window focus
   useEffect(() => {
@@ -391,10 +440,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [isLiveBackend, authStage, currentUserId, currentUser.online]);
 
   const studentsWithPresence = useMemo(() => {
-    if (!isLiveBackend || onlineIds.size === 0) return students;
+    if (!isLiveBackend) return students;
     return students.map((s) => ({
       ...s,
-      online: s.id === currentUserId ? s.online : onlineIds.has(s.id) || s.online,
+      online: s.id === currentUserId ? s.online : onlineIds.has(s.id),
     }));
   }, [students, onlineIds, isLiveBackend, currentUserId]);
 
@@ -933,29 +982,49 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const toggleConnect = useCallback(
     async (studentId: string) => {
       if (studentId === currentUserId) return;
+      const previous = connections[studentId] ?? "none";
+      if (previous === "connected") return;
       const next: ConnectionStatus =
-        connections[studentId] === "requested" ? "none" : "requested";
+        previous === "incoming"
+          ? "connected"
+          : previous === "requested"
+            ? "none"
+            : "requested";
 
       setConnections((prev) => ({ ...prev, [studentId]: next }));
 
       const supabase = getSupabaseClient();
       if (supabase && isUuid(currentUserId) && isUuid(studentId)) {
-        if (next === "requested") {
-          await supabase.from("connections").upsert({
-            requester_id: currentUserId,
-            addressee_id: studentId,
-            status: "requested",
-          });
-        } else {
-          await supabase
-            .from("connections")
-            .delete()
-            .eq("requester_id", currentUserId)
-            .eq("addressee_id", studentId);
+        try {
+          const result =
+            previous === "incoming"
+              ? await supabase
+                  .from("connections")
+                  .update({ status: "accepted", updated_at: new Date().toISOString() })
+                  .eq("requester_id", studentId)
+                  .eq("addressee_id", currentUserId)
+              : previous === "requested"
+                ? await supabase
+                    .from("connections")
+                    .delete()
+                    .eq("requester_id", currentUserId)
+                    .eq("addressee_id", studentId)
+                : await supabase.from("connections").upsert({
+                    requester_id: currentUserId,
+                    addressee_id: studentId,
+                    status: "requested",
+                  });
+          if (result.error) throw result.error;
+        } catch (err) {
+          setConnections((prev) => ({ ...prev, [studentId]: previous }));
+          pushToast(
+            err instanceof Error ? err.message : "Could not update connection.",
+            "error"
+          );
         }
       }
     },
-    [currentUserId, connections]
+    [currentUserId, connections, pushToast]
   );
 
   const sendMessage = useCallback(
@@ -1015,26 +1084,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return [{ peerId, messages: [outgoing] }, ...prev];
       });
 
-      const peer = students.find((s) => s.id === peerId);
-      if (peer) {
-        window.setTimeout(() => {
-          const reply = {
-            id: `msg-${Date.now()}-reply`,
-            senderId: peerId,
-            body: `Got it! Let’s catch up around ${peer.institution} soon.`,
-            createdAt: new Date().toISOString(),
-          };
-          setChats((prev) =>
-            prev.map((t) =>
-              t.peerId === peerId
-                ? { ...t, messages: [...t.messages, reply] }
-                : t
-            )
-          );
-        }, 850);
-      }
     },
-    [currentUserId, students]
+    [currentUserId]
   );
 
   const resetDemoData = useCallback(async () => {
@@ -1058,11 +1109,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     pushToast("Sample data restored.");
   }, [isLiveBackend, currentUserId, currentUser.email, hydrateFromSupabase, pushToast]);
 
+  const addAccountProfile = useCallback(() => {
+    try {
+      activateAccount(createAccountKey());
+      pushToast("Sign in to add another profile on this device.");
+    } catch {
+      pushToast("Could not add another profile on this device.", "error");
+    }
+  }, [pushToast]);
+
+  const switchAccountProfile = useCallback(
+    (key: string) => {
+      if (key === activeAccountKey) return;
+      if (!savedAccounts.some((account) => account.key === key)) return;
+      try {
+        activateAccount(key);
+      } catch {
+        pushToast("Could not switch profiles.", "error");
+      }
+    },
+    [activeAccountKey, savedAccounts, pushToast]
+  );
+
   const value: StoreValue = {
     authStage,
     authReady: hydrated,
     passwordRecovery,
     isLiveBackend,
+    savedAccounts,
+    activeAccountKey,
     theme,
     students: studentsWithPresence,
     currentUser,
@@ -1087,6 +1162,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     toggleConnect,
     sendMessage,
     resetDemoData,
+    addAccountProfile,
+    switchAccountProfile,
     pushToast,
     dismissToast,
   };

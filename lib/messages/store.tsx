@@ -68,24 +68,6 @@ interface MessagesValue {
 const MessagesContext = createContext<MessagesValue | null>(null);
 const STORAGE_KEY = "varsityke.messages.v1";
 
-const SAMPLE_REPLIES = [
-  "Got it — thanks for the heads up!",
-  "Sounds good, let’s do it.",
-  "I’m in. Send me the details when you can.",
-  "Perfect timing, I was just about to message you.",
-  "Haha nice one 😄",
-  "Let me check and get back to you shortly.",
-];
-
-function pickReply(peer: Student | undefined, seed: number): string {
-  const campus = peer?.institution ?? "campus";
-  const options = [
-    ...SAMPLE_REPLIES,
-    `Let’s catch up around ${campus} soon.`,
-  ];
-  return options[Math.abs(seed) % options.length];
-}
-
 function upsertConversation(
   prev: Conversation[],
   peerId: string,
@@ -157,19 +139,42 @@ export function MessagesProvider({ children }: { children: React.ReactNode }) {
     }
 
     let cancelled = false;
-    fetchConversationsForUser(supabase, currentUserId).then((res) => {
-      if (cancelled) return;
-      setConversations(res.conversations);
-      setRequests(res.requests);
-      setBlocked(res.blocked);
-      setTopicByPeer(res.topicByPeer);
-      setHydrated(true);
-    });
+    const loadInbox = async () => {
+      try {
+        const res = await fetchConversationsForUser(supabase, currentUserId);
+        if (cancelled) return;
+        setConversations(res.conversations);
+        setRequests(res.requests);
+        setBlocked(res.blocked);
+        setTopicByPeer(res.topicByPeer);
+        setHydrated(true);
+      } catch (err) {
+        if (!cancelled) {
+          setHydrated(true);
+          pushToast(
+            err instanceof Error ? err.message : "Could not refresh messages.",
+            "error"
+          );
+        }
+      }
+    };
+
+    void loadInbox();
+    const inboxChannel = supabase
+      .channel(`user:${currentUserId}:inbox`, { config: { private: true } })
+      .on("broadcast", { event: "inbox_updated" }, () => {
+        void loadInbox();
+      })
+      .subscribe();
+    const refreshOnFocus = () => void loadInbox();
+    window.addEventListener("focus", refreshOnFocus);
 
     return () => {
       cancelled = true;
+      window.removeEventListener("focus", refreshOnFocus);
+      void supabase.removeChannel(inboxChannel);
     };
-  }, [isLiveBackend, currentUserId]);
+  }, [isLiveBackend, currentUserId, pushToast]);
 
   useEffect(() => {
     if (!hydrated || isLiveBackend) return;
@@ -309,8 +314,14 @@ export function MessagesProvider({ children }: { children: React.ReactNode }) {
       if (!clean && !opts?.attachment) return;
       if (blockedRef.current.includes(peerId)) return;
 
+      const supabase = getSupabaseClient();
+      if (!supabase || !isLiveBackend || !isUuid(currentUserId) || !isUuid(peerId)) {
+        pushToast("Sign in with a live VarsityKe account to send messages.", "error");
+        return;
+      }
+
       const nowIso = new Date().toISOString();
-      const tempId = isLiveBackend ? crypto.randomUUID() : `m-${Date.now()}`;
+      const tempId = crypto.randomUUID();
       const outgoing: ChatMessage = {
         id: tempId,
         senderId: currentUserId,
@@ -332,103 +343,63 @@ export function MessagesProvider({ children }: { children: React.ReactNode }) {
         }))
       );
 
-      const supabase = getSupabaseClient();
-      if (supabase && isLiveBackend && isUuid(currentUserId) && isUuid(peerId)) {
-        void (async () => {
-          try {
-            let meta = topicByPeerRef.current[peerId];
-            if (!meta) {
-              const created = await ensureConversation(
-                supabase,
-                currentUserId,
-                peerId
-              );
-              if (!created) return;
-              meta = { conversationId: created.id, topic: created.topic };
-              setTopicByPeer((prev) => ({ ...prev, [peerId]: meta! }));
-            }
-
-            let attachment = opts?.attachment;
-            if (attachment?.url && attachment.url.startsWith("data:")) {
-              const url = await uploadMediaAsset(
-                supabase,
-                "chat-attachments",
-                currentUserId,
-                attachment.url,
-                attachment.name ?? "attachment"
-              );
-              attachment = { ...attachment, url };
-            }
-
-            await supabase.from("messages").insert({
-              id: tempId,
-              conversation_id: meta.conversationId,
-              sender_id: currentUserId,
-              body: clean,
-              reply_to_id:
-                opts?.replyToId && isUuid(opts.replyToId)
-                  ? opts.replyToId
-                  : null,
-              attachment_url: attachment?.url ?? null,
-              attachment_kind: attachment?.kind ?? null,
-              attachment_name: attachment?.name ?? null,
-              attachment_size_label: attachment?.sizeLabel ?? null,
-            });
-          } catch (err) {
-            pushToast(
-              err instanceof Error ? err.message : "Could not send message.",
-              "error"
+      void (async () => {
+        try {
+          let meta = topicByPeerRef.current[peerId];
+          if (!meta) {
+            const created = await ensureConversation(
+              supabase,
+              currentUserId,
+              peerId
             );
+            if (!created) throw new Error("Could not open this conversation.");
+            meta = { conversationId: created.id, topic: created.topic };
+            setTopicByPeer((prev) => ({ ...prev, [peerId]: meta! }));
           }
-        })();
-        return;
-      }
 
-      const peer = students.find((s) => s.id === peerId);
-      const seed = Date.now();
+          let attachment = opts?.attachment;
+          if (attachment?.url && attachment.url.startsWith("data:")) {
+            const url = await uploadMediaAsset(
+              supabase,
+              "chat-attachments",
+              currentUserId,
+              attachment.url,
+              attachment.name ?? "attachment"
+            );
+            attachment = { ...attachment, url };
+          }
 
-      if (privacyRef.current.readReceipts) {
-        window.setTimeout(() => {
+          const { error } = await supabase.from("messages").insert({
+            id: tempId,
+            conversation_id: meta.conversationId,
+            sender_id: currentUserId,
+            body: clean,
+            reply_to_id:
+              opts?.replyToId && isUuid(opts.replyToId)
+                ? opts.replyToId
+                : null,
+            attachment_url: attachment?.url ?? null,
+            attachment_kind: attachment?.kind ?? null,
+            attachment_name: attachment?.name ?? null,
+            attachment_size_label: attachment?.sizeLabel ?? null,
+          });
+          if (error) throw error;
+        } catch (err) {
           setConversations((prev) =>
             prev.map((c) =>
               c.peerId === peerId
-                ? {
-                    ...c,
-                    messages: c.messages.map((m) =>
-                      m.id === outgoing.id && !m.readAt
-                        ? { ...m, readAt: new Date().toISOString() }
-                        : m
-                    ),
-                  }
+                ? { ...c, messages: c.messages.filter((m) => m.id !== tempId) }
                 : c
             )
           );
-        }, 900);
-      }
-
-      window.setTimeout(() => {
-        if (blockedRef.current.includes(peerId)) return;
-        const reply: ChatMessage = {
-          id: `m-${Date.now()}-r`,
-          senderId: peerId,
-          body: pickReply(peer, seed),
-          createdAt: new Date().toISOString(),
-        };
-        setConversations((prev) =>
-          prev.map((c) =>
-            c.peerId === peerId
-              ? {
-                  ...c,
-                  updatedAt: reply.createdAt,
-                  unreadCount: c.unreadCount + 1,
-                  messages: [...c.messages, reply],
-                }
-              : c
-          )
-        );
-      }, 1700);
+          pushToast(
+            err instanceof Error ? err.message : "Could not send message.",
+            "error"
+          );
+        }
+      })();
     },
-    [currentUserId, students, isLiveBackend, pushToast]
+    [currentUserId, isLiveBackend, pushToast]
   );
 
   const reactToMessage = useCallback(

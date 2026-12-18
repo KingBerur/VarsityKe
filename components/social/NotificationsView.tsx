@@ -58,7 +58,7 @@ export function NotificationsView() {
     }
     if (category === "connections") return "/connections";
     if (category === "messages" || category === "groups") return "/chats";
-    if (postId) return `/posts/${postId}`;
+    if (postId) return `/post?id=${encodeURIComponent(postId)}`;
     return "/discover";
   };
 

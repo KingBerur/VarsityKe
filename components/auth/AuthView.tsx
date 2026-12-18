@@ -14,6 +14,8 @@ export function AuthView() {
     updatePassword,
     passwordRecovery,
     isLiveBackend,
+    savedAccounts,
+    switchAccountProfile,
   } = useStore();
   const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
   const [email, setEmail] = useState("");
@@ -264,6 +266,31 @@ export function AuthView() {
           </button>
         </form>
 
+        {!passwordRecovery && savedAccounts.length > 0 && (
+          <div className="vk-saved-accounts">
+            <p className="vk-saved-accounts__title">Profiles on this device</p>
+            {savedAccounts.map((account) => (
+              <button
+                key={account.key}
+                type="button"
+                className="vk-saved-accounts__item"
+                onClick={() => {
+                  setMode("login");
+                  setEmail(account.email);
+                  setPassword("");
+                  switchAccountProfile(account.key);
+                }}
+              >
+                <span>
+                  <strong>{account.name || account.username || account.email}</strong>
+                  {account.name && <small>{account.email}</small>}
+                </span>
+                <span>{account.key === "primary" ? "Saved" : "Switch"}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
         {!passwordRecovery && isLiveBackend && (
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
             <button
@@ -279,9 +306,7 @@ export function AuthView() {
         )}
 
         <p className="vk-hint">
-          {isLiveBackend
-            ? "Sign in with your VarsityKe student account powered by Supabase Auth."
-            : "Demo mode: configure Supabase in .env.local to enable live accounts, or enter any valid email and 6-character password."}
+          Sign in with your VarsityKe student account.
         </p>
       </div>
     </div>

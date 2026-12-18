@@ -43,3 +43,10 @@ Constraints honoured: no global design-token edits, no application-shell edits, 
 ## How to run
 - Dev: `$env:NEXT_DIST_DIR=".next-dev"; npm run dev` (isolated cache), then visit `/notifications`, `/connections`, `/posts/post-1`.
 - The splash `InfinityLoop` appears on a fresh tab session (clear `varsityke.splash.seen` to replay).
+
+## Settings feedback (follow-up)
+- New "Help & feedback" section in `components/settings/SettingsView.tsx` with a "Send feedback" row (target shown: ryanberur77@gmail.com).
+- `components/settings/FeedbackSheet.tsx`: message composer (max 1000 chars) that opens the device mail client with subject/body prefilled for ryanberur77@gmail.com, then closes and toasts. No backend email API exists, so delivery uses the OS mail client (`mailto:`); no secrets or service keys involved.
+- Styles isolated in `app/components.css` (`.vk-feedback-sheet*`); `FeedbackIcon` added to `components/ui/Icons.tsx`.
+- Note: the settings route is wrapped by `AppShell`, which shows `BackendSetupView` until the app is authenticated/connected, so the new section is visible after sign-in.
+- Type check for these files: clean (`tsc` reports no errors in `SettingsView.tsx`, `FeedbackSheet.tsx`, or `Icons.tsx`). The only current project errors are in another agent's in-progress `lib/supabase/db.ts` narrowing of `ConnectionStatus`.

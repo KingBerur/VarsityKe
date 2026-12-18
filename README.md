@@ -8,6 +8,18 @@ Get app downloads and release notes from [GitHub Releases](https://github.com/Ki
 
 The `VarsityKe-v0.1.0-web.zip` file is a static web export. It is not an installable phone app. The Capacitor projects for Android and iOS are in `android/` and `ios/`.
 
+## Live accounts and data
+
+VarsityKe uses Supabase for real accounts, profiles, posts, connections, message requests, and direct messages. Builds without a configured project show a setup screen instead of sample students or simulated replies.
+
+1. Create a Supabase project.
+2. In its SQL Editor, run the files in `supabase/migrations` in filename order.
+3. Add the project URL as the `NEXT_PUBLIC_SUPABASE_URL` GitHub Actions secret.
+4. Add its publishable key as the `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` GitHub Actions secret.
+5. Rebuild the Android or Windows app from the Actions tab.
+
+The publishable key is intended for client apps. Never put a Supabase service-role key in the app or these build secrets. Students create their own accounts and profiles; the app does not ship seeded student data.
+
 ## Android build
 
 ### Requirements
@@ -52,7 +64,7 @@ The installer is written to `dist-pc/VarsityKe-Setup-0.1.0.exe`. To build it on 
 
 ### Configure the live backend
 
-Before building, copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to your Supabase project values. Rebuild and sync Capacitor after changing these values.
+For a local build, copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to your Supabase project values. Rebuild and sync Capacitor after changing these values. GitHub Actions builds read the matching repository secrets described above.
 
 ## Development
 

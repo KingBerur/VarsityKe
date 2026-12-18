@@ -101,7 +101,8 @@ export function DiscoverView() {
   };
 
   const renderRow = (student: Student, match: Match) => {
-    const requested = getConnectionStatus(student.id) === "requested";
+    const connectionStatus = getConnectionStatus(student.id);
+    const requested = connectionStatus !== "none";
     return (
       <article key={student.id} className="vk-student-row">
         <div className="vk-student-row__top">
@@ -151,9 +152,16 @@ export function DiscoverView() {
               requested ? "vk-btn--secondary" : "vk-btn--primary"
             )}
             aria-pressed={requested}
+            disabled={connectionStatus === "connected"}
             onClick={() => toggleConnect(student.id)}
           >
-            {requested ? "Requested" : "Connect"}
+            {connectionStatus === "incoming"
+              ? "Accept request"
+              : connectionStatus === "connected"
+                ? "Connected"
+                : connectionStatus === "requested"
+                  ? "Requested"
+                  : "Connect"}
           </button>
           <Link
             href={`/chats?with=${student.id}`}

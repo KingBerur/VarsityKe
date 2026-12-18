@@ -3,6 +3,7 @@ import "./globals.css";
 import "./components.css";
 import { StoreProvider } from "@/lib/store";
 import { AppShell } from "@/components/AppShell";
+import { MessagesProvider } from "@/lib/messages/store";
 
 export const metadata: Metadata = {
   title: "VarsityKe — Campus social & chat",
@@ -54,7 +55,9 @@ export default function RootLayout({
       </head>
       <body>
         <StoreProvider>
-          <AppShell>{children}</AppShell>
+          <MessagesProvider>
+            <AppShell>{children}</AppShell>
+          </MessagesProvider>
         </StoreProvider>
       </body>
     </html>

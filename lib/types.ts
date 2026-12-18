@@ -23,7 +23,7 @@ export interface PostMedia {
   alt?: string;
 }
 
-export type ConnectionStatus = "none" | "requested";
+export type ConnectionStatus = "none" | "requested" | "incoming" | "connected";
 
 export type AuthStage = "logged_out" | "onboarding" | "authenticated";
 

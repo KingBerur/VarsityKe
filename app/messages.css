@@ -57,10 +57,17 @@
 .vk-inbox-hero__title {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 2rem;
-  line-height: 1.05;
+  font-size: clamp(1.4rem, 6vw, 1.75rem);
+  line-height: 1.12;
   letter-spacing: -0.03em;
   color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vk-inbox-hero__top,
+.vk-inbox-hero__top > div {
+  min-width: 0;
 }
 
 .vk-inbox-hero__compose {
@@ -1321,8 +1328,10 @@
 .vk-requests__title {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1.3rem;
+  font-size: clamp(1.1rem, 5vw, 1.3rem);
+  line-height: 1.15;
   color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 .vk-requests__sub {
@@ -1397,12 +1406,27 @@
   border-radius: var(--radius-input);
   background: var(--bg);
   border: 1px solid var(--border);
+  overflow-wrap: anywhere;
 }
 
 .vk-request__actions {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .vk-inbox-hero {
+    gap: 9px;
+    padding-top: 10px;
+    padding-bottom: 12px;
+    border-bottom-left-radius: 20px;
+    border-bottom-right-radius: 20px;
+  }
+
+  .vk-inbox-hero__title {
+    font-size: clamp(1.25rem, 4vw, 1.55rem);
+  }
 }
 
 .vk-request__accept {

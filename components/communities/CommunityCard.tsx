@@ -37,7 +37,7 @@ export function CommunityCard({ community }: { community: Community }) {
   return (
     <article className="vk-comm-card">
       <Link
-        href={`/communities/${community.id}`}
+        href={`/community?id=${encodeURIComponent(community.id)}`}
         className="vk-comm-card__link"
         aria-label={`View ${community.name}`}
       >
@@ -89,7 +89,7 @@ export function CommunityCard({ community }: { community: Community }) {
           {label}
         </button>
         <Link
-          href={`/communities/${community.id}`}
+          href={`/community?id=${encodeURIComponent(community.id)}`}
           className="vk-btn vk-btn--ghost vk-btn--sm vk-comm-card__view"
         >
           View

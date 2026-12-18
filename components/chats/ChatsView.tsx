@@ -23,9 +23,7 @@ export function ChatsView() {
   const [activePeerId, setActivePeerId] = useState<string | null>(withParam);
   const [query, setQuery] = useState("");
   const [composing, setComposing] = useState(false);
-  const [readPeers, setReadPeers] = useState<Record<string, number>>({});
   const [draft, setDraft] = useState("");
-  const [awaitingReply, setAwaitingReply] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -47,24 +45,8 @@ export function ChatsView() {
   );
 
   useEffect(() => {
-    if (!activePeerId) return;
-    const count = activeThread?.messages.length ?? 0;
-    setReadPeers((prev) =>
-      prev[activePeerId] === count ? prev : { ...prev, [activePeerId]: count }
-    );
-  }, [activePeerId, activeThread?.messages.length]);
-
-  useEffect(() => {
-    if (!activeThread?.messages.length) return;
-    const last = activeThread.messages[activeThread.messages.length - 1];
-    if (last.senderId !== currentUser.id) {
-      setAwaitingReply(false);
-    }
-  }, [activeThread?.messages, currentUser.id]);
-
-  useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [activeThread?.messages.length, activePeerId, awaitingReply]);
+  }, [activeThread?.messages.length, activePeerId]);
 
   const onlinePeers = useMemo(
     () => students.filter((s) => s.online && s.id !== currentUser.id),
@@ -107,7 +89,6 @@ export function ChatsView() {
     if (!activePeerId || !draft.trim()) return;
     sendMessage(activePeerId, draft);
     setDraft("");
-    setAwaitingReply(true);
   };
 
   if (activePeer) {
@@ -122,7 +103,6 @@ export function ChatsView() {
               aria-label="Back to chats"
               onClick={() => {
                 setActivePeerId(null);
-                setAwaitingReply(false);
                 if (withParam) router.replace("/chats");
               }}
             >
@@ -241,28 +221,6 @@ export function ChatsView() {
             );
           })}
 
-          {awaitingReply && (
-            <div className="vk-bubble-row vk-bubble-row--them vk-msg-group-gap">
-              <span className="vk-bubble-avatar-slot">
-                <Avatar
-                  name={activePeer.name}
-                  size={28}
-                  variant={activePeer.avatarVariant}
-                  src={activePeer.avatarImage}
-                />
-              </span>
-              <div
-                className="vk-bubble vk-bubble--them is-first-in-group is-last-in-group"
-                aria-label={`${activePeer.name.split(" ")[0]} is typing`}
-              >
-                <span className="vk-typing-dots">
-                  <span />
-                  <span />
-                  <span />
-                </span>
-              </div>
-            </div>
-          )}
 
           <div ref={endRef} />
         </div>
@@ -448,13 +406,7 @@ export function ChatsView() {
                 const peer = studentById.get(thread.peerId);
                 if (!peer) return null;
                 const last = thread.messages[thread.messages.length - 1];
-                const seenCount = readPeers[thread.peerId];
-                const unread =
-                  seenCount === undefined
-                    ? !!last && last.senderId !== currentUser.id
-                    : thread.messages.length > seenCount &&
-                      !!last &&
-                      last.senderId !== currentUser.id;
+                const unread = !!last && last.senderId !== currentUser.id;
 
                 return (
                   <button

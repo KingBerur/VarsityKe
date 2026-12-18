@@ -245,7 +245,7 @@ export function CommunityProfile({ communityId }: ProfileProps) {
                   </button>
                   {canModerate && (
                     <Link
-                      href={`/communities/${community.id}/members`}
+                      href={`/community/members?id=${encodeURIComponent(community.id)}`}
                       className="vk-comm-menu__item"
                     >
                       <ShieldIcon size={16} />
@@ -333,7 +333,7 @@ export function CommunityProfile({ communityId }: ProfileProps) {
               <UsersIcon size={18} /> Members
             </h2>
             <Link
-              href={`/communities/${community.id}/members`}
+              href={`/community/members?id=${encodeURIComponent(community.id)}`}
               className="vk-comm-block__link"
             >
               View all

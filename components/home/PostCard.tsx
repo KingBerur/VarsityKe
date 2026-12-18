@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
 import type { Post, Student } from "@/lib/types";
@@ -21,7 +21,7 @@ interface PostCardProps {
 }
 
 export function PostCard({ post, author }: PostCardProps) {
-  const { students, currentUser, toggleLike, toggleSave, deletePost, pushToast } =
+  const { currentUser, toggleLike, toggleSave, deletePost, pushToast } =
     useStore();
   const [heartFlash, setHeartFlash] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -40,11 +40,6 @@ export function PostCard({ post, author }: PostCardProps) {
 
   const isMe = author.id === currentUser.id;
   const avatarVariant = isMe ? "gradient" : author.avatarVariant;
-
-  const sampleLikers = useMemo(
-    () => students.filter((s) => s.id !== author.id).slice(0, 3),
-    [students, author.id]
-  );
 
   const triggerLikeFlash = () => {
     toggleLike(post.id, true);
@@ -156,7 +151,7 @@ export function PostCard({ post, author }: PostCardProps) {
         {menuOpen && (
           <div ref={menuRef} className="vk-post-menu">
             <Link
-              href={`/posts/${post.id}`}
+                href={`/post?id=${encodeURIComponent(post.id)}`}
               className="vk-post-menu__item"
               onClick={(e) => {
                 e.stopPropagation();
@@ -202,25 +197,7 @@ export function PostCard({ post, author }: PostCardProps) {
         </div>
 
         <div className="vk-post-media__bottom">
-          {post.likes > 0 && sampleLikers.length > 0 ? (
-            <div className="vk-post-media__reactions" aria-hidden="true">
-              {sampleLikers.slice(0, 2).map((liker) => (
-                <span key={liker.id} className="vk-post-media__react-chip">
-                  <Avatar
-                    name={liker.name}
-                    size={22}
-                    variant={liker.avatarVariant}
-                    src={liker.avatarImage}
-                  />
-                  <span className="vk-post-media__react-badge">
-                    <HeartIcon filled size={9} />
-                  </span>
-                </span>
-              ))}
-            </div>
-          ) : (
-            <span />
-          )}
+          <span />
         </div>
 
         <span
@@ -243,7 +220,7 @@ export function PostCard({ post, author }: PostCardProps) {
             <HeartIcon filled={post.liked} />
           </button>
           <Link
-            href={`/posts/${post.id}`}
+            href={`/post?id=${encodeURIComponent(post.id)}`}
             className="vk-action-btn"
             aria-label="Comment on post"
           >
@@ -270,22 +247,8 @@ export function PostCard({ post, author }: PostCardProps) {
 
         <div className="vk-post__actions-right">
           <div className="vk-liker-stack">
-            {post.likes > 0 && sampleLikers.length > 0 && (
-              <span className="vk-liker-stack__avatars" aria-hidden="true">
-                {sampleLikers.map((liker) => (
-                  <span key={liker.id} className="vk-liker-stack__item">
-                    <Avatar
-                      name={liker.name}
-                      size={20}
-                      variant={liker.avatarVariant}
-                      src={liker.avatarImage}
-                    />
-                  </span>
-                ))}
-              </span>
-            )}
             <span className="vk-liker-stack__count">
-              {post.likes} {post.likes === 1 ? "liked" : "liked"}
+              {post.likes} {post.likes === 1 ? "like" : "likes"}
             </span>
           </div>
         </div>
@@ -300,14 +263,6 @@ export function PostCard({ post, author }: PostCardProps) {
           {timeAgo(post.createdAt)}
         </time>
 
-        {post.likes > 0 && sampleLikers.length >= 2 && (
-          <p className="vk-post__liked-by">
-            <strong>@{sampleLikers[0].username}</strong>,{" "}
-            <strong>@{sampleLikers[1].username}</strong> and others liked this
-            post
-          </p>
-        )}
-
         <div className="vk-post__caption-line">
           <Link
             href={isMe ? "/profile" : `/profile?u=${encodeURIComponent(author.username)}`}
@@ -316,7 +271,7 @@ export function PostCard({ post, author }: PostCardProps) {
             @{author.username}
           </Link>
           <Link
-            href={`/posts/${post.id}`}
+            href={`/post?id=${encodeURIComponent(post.id)}`}
             className="vk-post__comments-link"
           >
             View all {post.comments} comments

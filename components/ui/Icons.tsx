@@ -283,6 +283,19 @@ export function UsersIcon({
   );
 }
 
+export function FeedbackIcon({
+  filled: _filled,
+  size = 22,
+  ...rest
+}: IconProps) {
+  return (
+    <svg {...base(size)} {...rest}>
+      <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.4 0-2.7-.4-3.9-1.1L3 20l1.2-4.6A8.5 8.5 0 1 1 21 11.5Z" />
+      <path d="M8.5 10.5 12 14l3.5-3.5" />
+    </svg>
+  );
+}
+
 export function MoreVerticalIcon({
   filled: _filled,
   size = 18,
