@@ -50,7 +50,7 @@ To build and attach the APK to a GitHub release, open **Actions → Build Androi
 
 Android and iOS builds use Capgo to publish web-app changes over the air. When you tap **Check for updates** in **Settings → About → App Update**, VarsityKe checks for a newer bundle, downloads it, and restarts to apply it. OTA updates cover web content and cannot replace native code, permissions, or Capacitor plugins; those changes still require a new app build.
 
-Before an existing installation can use OTA updates, install a new Android APK or iOS build that includes the Capgo updater plugin. Configure a Capgo app with the app ID `ke.varsity.app`, enable the `production` channel, and add its API token as the GitHub Actions secret `CAPGO_TOKEN`. Pushes to `main` then build and publish the web bundle to that channel. The workflow also requires the Supabase secrets documented above.
+Before an existing installation can use OTA updates, install a new Android APK or iOS build that includes the Capgo updater plugin. Configure a Capgo app with the app ID `ke.varsity.app`, enable the `production` channel, and add its API token as the GitHub Actions secret `CAPGO_TOKEN`. Capgo publishing is currently manual: use **Actions → Publish mobile app updates → Run workflow** after the account and secrets are configured. The workflow also requires the Supabase secrets documented above.
 
 ## iPhone build
 
@@ -66,7 +66,7 @@ npm run build
 npm run desktop:package
 ```
 
-The installer is written to `dist-pc/VarsityKe-Setup-0.2.1.exe`. To build it on GitHub, open **Actions → Build Windows installer → Run workflow** and select the release tag. The workflow uploads the installer to that release.
+The installer is written to `dist-pc/VarsityKe-Setup-0.2.2.exe`. To build it on GitHub, open **Actions → Build Windows installer → Run workflow** and select the release tag. The workflow uploads the installer to that release.
 
 ### Configure the live backend
 

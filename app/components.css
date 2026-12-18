@@ -933,8 +933,10 @@
 .vk-discover-hero {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px 16px 20px;
+  gap: clamp(16px, 4vw, 20px);
+  min-width: 0;
+  padding: max(28px, calc(env(safe-area-inset-top, 0px) + 10px))
+    clamp(12px, 4vw, 16px) 20px;
   border-bottom-left-radius: 28px;
   border-bottom-right-radius: 28px;
   background-color: var(--surface);
@@ -943,45 +945,57 @@
 }
 
 .vk-discover-hero__top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: clamp(8px, 2.5vw, 12px);
+}
+
+.vk-discover-hero__top > div {
+  min-width: 0;
 }
 
 .vk-discover-hero__eyebrow {
+  margin-bottom: 4px;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
+  line-height: 1.2;
 }
 
 .vk-discover-hero__title {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 2rem;
-  line-height: 1.05;
+  font-size: clamp(1.45rem, 6vw, 1.9rem);
+  line-height: 1.12;
   letter-spacing: -0.03em;
   color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .vk-discover-hero__actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: 0;
 }
 
 .vk-discover-hero__action {
   flex: none;
+  min-width: 40px;
+  min-height: 40px;
 }
 
 .vk-discover-search {
   position: relative;
   display: flex;
   align-items: center;
+  min-width: 0;
+  width: 100%;
 }
 
 .vk-discover-search__icon {
@@ -993,6 +1007,7 @@
 }
 
 .vk-discover-search__input {
+  min-width: 0;
   width: 100%;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border);
@@ -1113,8 +1128,10 @@
 .vk-chats-hero {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 16px 16px 20px;
+  gap: clamp(16px, 4vw, 20px);
+  min-width: 0;
+  padding: max(28px, calc(env(safe-area-inset-top, 0px) + 10px))
+    clamp(12px, 4vw, 16px) 20px;
   border-bottom-left-radius: 28px;
   border-bottom-right-radius: 28px;
   background-color: var(--surface);
@@ -1123,10 +1140,10 @@
 }
 
 .vk-chats-hero__top {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: clamp(8px, 2.5vw, 12px);
 }
 
 .vk-chats-search-pill {
@@ -1181,10 +1198,12 @@
 .vk-chats-hero__title {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 2rem;
-  line-height: 1.08;
+  font-size: clamp(1.45rem, 6vw, 1.9rem);
+  line-height: 1.12;
   letter-spacing: -0.03em;
   color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .vk-active-strip {
@@ -2145,20 +2164,34 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 28px 20px;
-  gap: 24px;
+  min-width: 0;
+  padding:
+    max(32px, calc(env(safe-area-inset-top, 0px) + 12px))
+    max(16px, calc(env(safe-area-inset-right, 0px) + 12px))
+    max(28px, calc(env(safe-area-inset-bottom, 0px) + 12px))
+    max(16px, calc(env(safe-area-inset-left, 0px) + 12px));
+  gap: clamp(20px, 5vw, 28px);
 }
 
 .vk-auth-hero {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  min-width: 0;
+  gap: 10px;
 }
 
 .vk-auth-hero__sub {
+  max-width: 34ch;
   color: var(--text-secondary);
   font-size: 0.9375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.vk-auth-page > .vk-card {
+  width: 100%;
+  min-width: 0;
 }
 
 .vk-card {
@@ -3236,7 +3269,7 @@
 
 .vk-discover-hero__title,
 .vk-chats-hero__title {
-  font-size: clamp(1.3rem, 5vw, 1.6rem);
+  font-size: clamp(1.45rem, 6vw, 1.9rem);
   line-height: 1.12;
 }
 
@@ -3251,7 +3284,7 @@
 }
 
 .vk-comm-hero__title {
-  font-size: clamp(1.3rem, 5vw, 1.6rem);
+  font-size: clamp(1.45rem, 6vw, 1.9rem);
 }
 
 .vk-comm-profile__name {
@@ -3428,18 +3461,20 @@
 
   .vk-discover-hero,
   .vk-chats-hero,
-  .vk-comm-hero {
-    gap: 10px;
-    padding-top: 10px;
-    padding-bottom: 12px;
+  .vk-comm-hero,
+  .vk-inbox-hero {
+    gap: 12px;
+    padding-top: max(20px, env(safe-area-inset-top, 0px));
+    padding-bottom: 16px;
     border-bottom-left-radius: 20px;
     border-bottom-right-radius: 20px;
   }
 
   .vk-discover-hero__title,
   .vk-chats-hero__title,
-  .vk-comm-hero__title {
-    font-size: clamp(1.3rem, 4vw, 1.6rem);
+  .vk-comm-hero__title,
+  .vk-inbox-hero__title {
+    font-size: clamp(1.35rem, 4vw, 1.7rem);
   }
 
   .vk-backend-setup {
