@@ -80,6 +80,13 @@ export function SplashScreen() {
       <InfinityLoop className="vk-splash__infinity" size={64} />
 
       <span className="vk-splash__hint">Loading VarsityKe…</span>
+
+      <div className="vk-splash__from">
+        <span className="vk-splash__from-label">from</span>
+        <span className="vk-splash__from-brand">
+          Pomade<sup className="vk-splash__from-tm">TM</sup>
+        </span>
+      </div>
     </div>
   );
 }

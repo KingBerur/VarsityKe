@@ -12,12 +12,20 @@ import {
   CloseIcon,
   ContrastIcon,
   FeedbackIcon,
+  FileTextIcon,
   LogOutIcon,
   RefreshIcon,
   SearchIcon,
+  ShieldIcon,
+  UpdateIcon,
   UserIcon,
 } from "@/components/ui/Icons";
 import { FeedbackSheet } from "@/components/settings/FeedbackSheet";
+import {
+  AboutSheet,
+  APP_VERSION,
+  type AboutTopic,
+} from "@/components/settings/AboutSheet";
 
 export function SettingsView() {
   const {
@@ -40,6 +48,7 @@ export function SettingsView() {
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [aboutTopic, setAboutTopic] = useState<AboutTopic>(null);
 
   const savedCount = useMemo(
     () => posts.filter((p) => p.saved).length,
@@ -78,6 +87,13 @@ export function SettingsView() {
     matches("help") ||
     matches("contact") ||
     matches("support");
+  const showAbout =
+    matches("about") ||
+    matches("privacy policy") ||
+    matches("terms of use") ||
+    matches("app update") ||
+    matches("version") ||
+    matches("pomade");
 
   return (
     <div>
@@ -393,7 +409,83 @@ export function SettingsView() {
           </section>
         )}
 
-        {!showAccount && !showPreferences && !showData && (
+        {showAbout && (
+          <section className="vk-settings-group" aria-label="About">
+            <h2 className="vk-settings-group__title">About</h2>
+            <div className="vk-settings-card">
+              {(matches("about") || matches("privacy policy")) && (
+                <button
+                  type="button"
+                  className="vk-settings-row"
+                  onClick={() => setAboutTopic("privacy")}
+                >
+                  <span className="vk-settings-row__left">
+                    <span className="vk-settings-row__icon">
+                      <ShieldIcon size={20} />
+                    </span>
+                    <span className="vk-settings-row__label">
+                      Privacy Policy
+                    </span>
+                  </span>
+                  <span className="vk-settings-row__right">
+                    <ChevronRightIcon size={16} />
+                  </span>
+                </button>
+              )}
+
+              {(matches("about") || matches("terms of use")) && (
+                <button
+                  type="button"
+                  className="vk-settings-row"
+                  onClick={() => setAboutTopic("terms")}
+                >
+                  <span className="vk-settings-row__left">
+                    <span className="vk-settings-row__icon">
+                      <FileTextIcon size={20} />
+                    </span>
+                    <span className="vk-settings-row__label">Terms of Use</span>
+                  </span>
+                  <span className="vk-settings-row__right">
+                    <ChevronRightIcon size={16} />
+                  </span>
+                </button>
+              )}
+
+              {(matches("about") ||
+                matches("app update") ||
+                matches("version") ||
+                matches("pomade")) && (
+                <button
+                  type="button"
+                  className="vk-settings-row"
+                  onClick={() => setAboutTopic("update")}
+                >
+                  <span className="vk-settings-row__left">
+                    <span className="vk-settings-row__icon">
+                      <UpdateIcon size={20} />
+                    </span>
+                    <span className="vk-settings-row__label">App Update</span>
+                  </span>
+                  <span className="vk-settings-row__right">
+                    <span className="vk-settings-row__value">
+                      v{APP_VERSION}
+                    </span>
+                    <ChevronRightIcon size={16} />
+                  </span>
+                </button>
+              )}
+            </div>
+            <p className="vk-settings-about__footer">
+              VarsityKe v{APP_VERSION} · from Pomade<sup>TM</sup>
+            </p>
+          </section>
+        )}
+
+        {!showAccount &&
+          !showPreferences &&
+          !showHelp &&
+          !showAbout &&
+          !showData && (
           <div className="vk-empty" style={{ margin: 0 }}>
             <h2 className="vk-empty__title">No matching settings</h2>
             <p className="vk-empty__body">
@@ -410,6 +502,7 @@ export function SettingsView() {
         )}
       </div>
       <FeedbackSheet open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+      <AboutSheet topic={aboutTopic} onClose={() => setAboutTopic(null)} />
     </div>
   );
 }

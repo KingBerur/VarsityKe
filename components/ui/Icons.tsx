@@ -296,6 +296,48 @@ export function FeedbackIcon({
   );
 }
 
+export function ShieldIcon({
+  filled: _filled,
+  size = 20,
+  ...rest
+}: IconProps) {
+  return (
+    <svg {...base(size)} {...rest}>
+      <path d="M12 3 5 6v6c0 4.8 3 8.2 7 9.5 4-1.3 7-4.7 7-9.5V6l-7-3Z" />
+      <path d="m9.5 12 1.7 1.7 3.5-3.5" />
+    </svg>
+  );
+}
+
+export function FileTextIcon({
+  filled: _filled,
+  size = 20,
+  ...rest
+}: IconProps) {
+  return (
+    <svg {...base(size)} {...rest}>
+      <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7Z" />
+      <path d="M14 2v5h5" />
+      <path d="M9 13h6" />
+      <path d="M9 17h4" />
+    </svg>
+  );
+}
+
+export function UpdateIcon({
+  filled: _filled,
+  size = 20,
+  ...rest
+}: IconProps) {
+  return (
+    <svg {...base(size)} {...rest}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 16V8" />
+      <path d="m8.5 11.5 3.5-3.5 3.5 3.5" />
+    </svg>
+  );
+}
+
 export function MoreVerticalIcon({
   filled: _filled,
   size = 18,
