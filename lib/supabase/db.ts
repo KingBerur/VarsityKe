@@ -531,10 +531,13 @@ export async function ensureConversation(
       : null;
   }
 
-  await supabase.from("conversation_participants").upsert([
-    { conversation_id: newId, user_id: currentUserId },
-    { conversation_id: newId, user_id: peerId },
-  ]);
+  const { error: participantsErr } = await supabase
+    .from("conversation_participants")
+    .upsert([
+      { conversation_id: newId, user_id: currentUserId },
+      { conversation_id: newId, user_id: peerId },
+    ]);
+  if (participantsErr) throw participantsErr;
 
   return { id: newId, topic };
 }

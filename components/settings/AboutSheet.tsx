@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { CapacitorUpdater } from "@capgo/capacitor-updater";
 import {
   CloseIcon,
   FileTextIcon,
@@ -12,7 +14,7 @@ import { useStore } from "@/lib/store";
 
 export type AboutTopic = "privacy" | "terms" | "update" | null;
 
-export const APP_VERSION = "0.2.0";
+export const APP_VERSION = "0.2.1";
 
 interface AboutSheetProps {
   topic: AboutTopic;
@@ -33,16 +35,14 @@ export function AboutSheet({ topic, onClose }: AboutSheetProps) {
   const [checking, setChecking] = useState(false);
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>(
-    `You are on VarsityKe v${APP_VERSION}, the latest release.`
+    "Tap Check for updates to check the latest release."
   );
 
   useEffect(() => {
     if (!topic) return;
     setChecking(false);
     setCheckedAt(null);
-    setStatusMessage(
-      `You are on VarsityKe v${APP_VERSION}, the latest release.`
-    );
+    setStatusMessage("Tap Check for updates to check the latest release.");
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
@@ -58,6 +58,51 @@ export function AboutSheet({ topic, onClose }: AboutSheetProps) {
     if (checking) return;
     setChecking(true);
     try {
+      if (
+        Capacitor.isNativePlatform() &&
+        Capacitor.isPluginAvailable("CapacitorUpdater")
+      ) {
+        const latest = await CapacitorUpdater.getLatest();
+        if (
+          latest.kind === "up_to_date" ||
+          latest.error === "no_new_version_available"
+        ) {
+          setStatusMessage(`VarsityKe v${APP_VERSION} is up to date.`);
+          setCheckedAt(
+            new Date().toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          );
+          pushToast(`VarsityKe v${APP_VERSION} is up to date.`);
+          return;
+        }
+        if (latest.kind === "blocked") {
+          setStatusMessage(
+            "This update requires a newer app installation. Install the latest app version first."
+          );
+          return;
+        }
+        if (latest.kind === "failed") {
+          throw new Error(latest.message || "The update check failed.");
+        }
+        if (!latest.url) {
+          throw new Error(latest.message || "No update bundle was provided.");
+        }
+
+        setStatusMessage(`Downloading update ${latest.version}…`);
+        const bundle = await CapacitorUpdater.download({
+          url: latest.url,
+          version: latest.version,
+          ...(latest.sessionKey ? { sessionKey: latest.sessionKey } : {}),
+          ...(latest.checksum ? { checksum: latest.checksum } : {}),
+          ...(latest.manifest ? { manifest: latest.manifest } : {}),
+        });
+        setStatusMessage("Update downloaded. Restarting VarsityKe…");
+        await CapacitorUpdater.set({ id: bundle.id });
+        return;
+      }
+
       if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
         const reg = await navigator.serviceWorker.getRegistration();
         if (reg) {
@@ -81,9 +126,10 @@ export function AboutSheet({ topic, onClose }: AboutSheetProps) {
         })
       );
       pushToast(`VarsityKe v${APP_VERSION} is up to date.`);
-    } catch {
+    } catch (error) {
+      const details = error instanceof Error ? ` ${error.message}` : "";
       setStatusMessage(
-        `VarsityKe v${APP_VERSION} is installed. Could not reach update server right now.`
+        `VarsityKe v${APP_VERSION} is installed. Could not check or install updates.${details}`
       );
     } finally {
       setChecking(false);

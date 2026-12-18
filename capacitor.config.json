@@ -2,6 +2,13 @@
   "appId": "ke.varsity.app",
   "appName": "VarsityKe",
   "webDir": "out",
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "defaultChannel": "production",
+      "keepUrlPathAfterReload": true
+    }
+  },
   "server": {
     "androidScheme": "https"
   }

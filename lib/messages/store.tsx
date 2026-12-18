@@ -18,6 +18,7 @@ import {
 import { subscribePrivateConversation } from "@/lib/supabase/realtime";
 import { uploadMediaAsset } from "@/lib/supabase/storage";
 import type { Student } from "@/lib/types";
+import { getMessageError } from "./errors.js";
 import { INITIAL_CONVERSATIONS, INITIAL_REQUESTS } from "./data";
 import type {
   ChatMessage,
@@ -392,10 +393,7 @@ export function MessagesProvider({ children }: { children: React.ReactNode }) {
                 : c
             )
           );
-          pushToast(
-            err instanceof Error ? err.message : "Could not send message.",
-            "error"
-          );
+          pushToast(getMessageError(err, "Could not send message."), "error");
         }
       })();
     },

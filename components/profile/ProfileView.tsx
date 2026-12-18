@@ -40,10 +40,20 @@ export function ProfileView({ username }: ProfileViewProps) {
   const resolvedUsername = username ?? searchParams.get("u") ?? undefined;
   const requestedTab = searchParams.get("tab") === "saved" ? "saved" : "posts";
   const [postTab, setPostTab] = useState<"posts" | "saved">(requestedTab);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const logoutDialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     setPostTab(requestedTab);
   }, [requestedTab]);
+
+  useEffect(() => {
+    if (!logoutConfirmOpen) return;
+    const dialog = logoutDialogRef.current;
+    if (!dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [logoutConfirmOpen]);
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -280,7 +290,7 @@ export function ProfileView({ username }: ProfileViewProps) {
               <button
                 type="button"
                 className="vk-btn vk-btn--danger vk-btn--sm vk-pill-action"
-                onClick={logout}
+                onClick={() => setLogoutConfirmOpen(true)}
               >
                 Log out
               </button>
@@ -515,6 +525,50 @@ export function ProfileView({ username }: ProfileViewProps) {
           </div>
         )}
       </section>
+      {isMe && logoutConfirmOpen && (
+        <dialog
+          ref={logoutDialogRef}
+          className="vk-logout-dialog"
+          aria-labelledby="vk-logout-dialog-title"
+          aria-describedby="vk-logout-dialog-description"
+          onCancel={() => setLogoutConfirmOpen(false)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setLogoutConfirmOpen(false);
+            }
+          }}
+        >
+          <h2 id="vk-logout-dialog-title" className="vk-logout-dialog__title">
+            Log out?
+          </h2>
+          <p
+            id="vk-logout-dialog-description"
+            className="vk-logout-dialog__description"
+          >
+            Are you sure you want to log out of your account?
+          </p>
+          <div className="vk-logout-dialog__actions">
+            <button
+              type="button"
+              className="vk-btn vk-btn--secondary vk-btn--sm"
+              autoFocus
+              onClick={() => setLogoutConfirmOpen(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="vk-btn vk-btn--danger vk-btn--sm"
+              onClick={() => {
+                setLogoutConfirmOpen(false);
+                void logout();
+              }}
+            >
+              Log out
+            </button>
+          </div>
+        </dialog>
+      )}
     </div>
   );
 }
