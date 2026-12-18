@@ -58,8 +58,10 @@
 .vk-comm-hero {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px 16px 16px;
+  gap: clamp(12px, 3.5vw, 16px);
+  min-width: 0;
+  padding: max(18px, env(safe-area-inset-top, 0px)) clamp(12px, 4vw, 16px)
+    16px;
   border-bottom-left-radius: 28px;
   border-bottom-right-radius: 28px;
   background-color: var(--surface);
@@ -68,33 +70,36 @@
 }
 
 .vk-comm-hero__top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: clamp(8px, 2.5vw, 12px);
 }
 
 .vk-comm-hero__eyebrow {
+  margin-bottom: 4px;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
+  line-height: 1.2;
 }
 
 .vk-comm-hero__title {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 2rem;
-  line-height: 1.05;
+  font-size: clamp(1.3rem, 6vw, 1.75rem);
+  line-height: 1.12;
   letter-spacing: -0.03em;
   color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 .vk-comm-hero__sub {
   font-size: 0.85rem;
   color: var(--text-secondary);
-  margin-top: 4px;
+  margin-top: 6px;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -107,8 +112,17 @@
 }
 
 .vk-comm-hero__create {
-  flex: none;
-  margin-top: 2px;
+  justify-self: end;
+  flex: 0 0 auto;
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+.vk-comm-search,
+.vk-comm-search__input,
+.vk-comm-cats {
+  min-width: 0;
+  width: 100%;
 }
 
 .vk-comm-search {

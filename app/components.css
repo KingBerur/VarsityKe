@@ -1896,6 +1896,44 @@
   margin-top: 2px;
 }
 
+.vk-logout-dialog {
+  width: min(calc(100vw - 32px), 360px);
+  max-width: 360px;
+  margin: auto;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.48);
+}
+
+.vk-logout-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+.vk-logout-dialog__title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.vk-logout-dialog__description {
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.vk-logout-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
 .vk-pill-action {
   min-height: 40px;
   border-radius: var(--radius-pill);

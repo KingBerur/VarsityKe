@@ -1,5 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
+import { Capacitor } from "@capacitor/core";
+import { CapacitorUpdater } from "@capgo/capacitor-updater";
 import { useStore } from "@/lib/store";
 import { AuthView } from "@/components/auth/AuthView";
 import { OnboardingView } from "@/components/auth/OnboardingView";
@@ -10,6 +13,15 @@ import { BackendSetupView } from "@/components/auth/BackendSetupView";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { authStage, authReady, isLiveBackend } = useStore();
+
+  useEffect(() => {
+    if (
+      Capacitor.isNativePlatform() &&
+      Capacitor.isPluginAvailable("CapacitorUpdater")
+    ) {
+      void CapacitorUpdater.notifyAppReady();
+    }
+  }, []);
 
   return (
     <div className="vk-shell">
