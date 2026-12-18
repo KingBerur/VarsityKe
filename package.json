@@ -1,6 +1,6 @@
 {
   "name": "varsityke",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "VarsityKe — student discovery and profile experience",
   "main": "desktop/main.cjs",
@@ -54,7 +54,9 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "artifactName": "VarsityKe-Setup-${version}.${ext}"

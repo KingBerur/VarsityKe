@@ -6,7 +6,7 @@ on:
       release_tag:
         description: Existing GitHub release to attach the installer to
         required: true
-        default: v0.2.2
+        default: v0.2.3
 
 permissions:
   contents: write

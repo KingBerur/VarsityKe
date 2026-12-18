@@ -1113,34 +1113,41 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
       const supabase = getSupabaseClient();
       if (supabase && isUuid(currentUserId) && isUuid(peerId)) {
-        const conv = await ensureConversation(supabase, currentUserId, peerId);
-        if (!conv) return;
-        const { data } = await supabase
-          .from("messages")
-          .insert({
-            conversation_id: conv.id,
-            sender_id: currentUserId,
-            body: clean,
-          })
-          .select("id, sender_id, body, created_at")
-          .single();
+        try {
+          const conv = await ensureConversation(supabase, peerId);
+          const { data, error } = await supabase
+            .from("messages")
+            .insert({
+              conversation_id: conv.id,
+              sender_id: currentUserId,
+              body: clean,
+            })
+            .select("id, sender_id, body, created_at")
+            .single();
+          if (error) throw error;
 
-        const outgoing = {
-          id: String(data?.id ?? `msg-${Date.now()}`),
-          senderId: currentUserId,
-          body: clean,
-          createdAt: String(data?.created_at ?? nowIso),
-        };
-        setChats((prev) => {
-          const existing = prev.find((t) => t.peerId === peerId);
-          if (existing) {
-            return [
-              { ...existing, messages: [...existing.messages, outgoing] },
-              ...prev.filter((t) => t.peerId !== peerId),
-            ];
-          }
-          return [{ peerId, messages: [outgoing] }, ...prev];
-        });
+          const outgoing = {
+            id: String(data.id),
+            senderId: currentUserId,
+            body: clean,
+            createdAt: String(data.created_at),
+          };
+          setChats((prev) => {
+            const existing = prev.find((t) => t.peerId === peerId);
+            if (existing) {
+              return [
+                { ...existing, messages: [...existing.messages, outgoing] },
+                ...prev.filter((t) => t.peerId !== peerId),
+              ];
+            }
+            return [{ peerId, messages: [outgoing] }, ...prev];
+          });
+        } catch (err) {
+          pushToast(
+            err instanceof Error ? err.message : "Could not send message.",
+            "error"
+          );
+        }
         return;
       }
 
@@ -1163,7 +1170,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       });
 
     },
-    [currentUserId]
+    [currentUserId, pushToast]
   );
 
   const resetDemoData = useCallback(async () => {

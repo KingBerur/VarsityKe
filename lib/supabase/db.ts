@@ -19,8 +19,10 @@ import type {
   Conversation,
   MessageRequest,
 } from "@/lib/messages/types";
-import { makePairKey } from "./client";
+import { ensureConversation } from "./ensure-conversation.js";
 import { POST_TTL_MS } from "@/lib/utils";
+
+export { ensureConversation };
 
 interface ProfileRow {
   id: string;
@@ -475,70 +477,5 @@ export async function fetchConversationsForUser(
   }
 
   return { conversations, requests, blocked, topicByPeer };
-}
-
-/**
- * Ensures a 1:1 conversation row + both participant rows exist in Postgres
- * and returns its `id` and private Realtime `topic`.
- */
-export async function ensureConversation(
-  supabase: SupabaseClient,
-  currentUserId: string,
-  peerId: string
-): Promise<{ id: string; topic: string } | null> {
-  const pairKey = makePairKey(currentUserId, peerId);
-
-  const { data: existing } = await supabase
-    .from("conversations")
-    .select("id, topic")
-    .eq("pair_key", pairKey)
-    .maybeSingle();
-
-  if (existing?.id) {
-    return { id: String(existing.id), topic: String(existing.topic) };
-  }
-
-  const { data: acceptedConnection } = await supabase
-    .from("connections")
-    .select("id")
-    .eq("status", "accepted")
-    .or(
-      `and(requester_id.eq.${currentUserId},addressee_id.eq.${peerId}),and(requester_id.eq.${peerId},addressee_id.eq.${currentUserId})`
-    )
-    .maybeSingle();
-  const isRequest = !acceptedConnection;
-
-  const newId = crypto.randomUUID();
-  const topic = `dm:${newId}:messages`;
-
-  const { error: convErr } = await supabase.from("conversations").insert({
-    id: newId,
-    pair_key: pairKey,
-    topic,
-    created_by: currentUserId,
-    is_request: isRequest,
-    request_status: isRequest ? "pending" : "accepted",
-  });
-
-  if (convErr) {
-    const { data: retry } = await supabase
-      .from("conversations")
-      .select("id, topic")
-      .eq("pair_key", pairKey)
-      .maybeSingle();
-    return retry?.id
-      ? { id: String(retry.id), topic: String(retry.topic) }
-      : null;
-  }
-
-  const { error: participantsErr } = await supabase
-    .from("conversation_participants")
-    .upsert([
-      { conversation_id: newId, user_id: currentUserId },
-      { conversation_id: newId, user_id: peerId },
-    ]);
-  if (participantsErr) throw participantsErr;
-
-  return { id: newId, topic };
 }
 
