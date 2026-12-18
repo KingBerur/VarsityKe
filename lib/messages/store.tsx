@@ -348,12 +348,7 @@ export function MessagesProvider({ children }: { children: React.ReactNode }) {
         try {
           let meta = topicByPeerRef.current[peerId];
           if (!meta) {
-            const created = await ensureConversation(
-              supabase,
-              currentUserId,
-              peerId
-            );
-            if (!created) throw new Error("Could not open this conversation.");
+            const created = await ensureConversation(supabase, peerId);
             meta = { conversationId: created.id, topic: created.topic };
             setTopicByPeer((prev) => ({ ...prev, [peerId]: meta! }));
           }
