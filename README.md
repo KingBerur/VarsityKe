@@ -42,9 +42,25 @@ cd android
 
 On Windows, run `gradlew.bat assembleDebug` instead of `./gradlew assembleDebug`.
 
-The debug APK is created at `android/app/build/outputs/apk/debug/app-debug.apk`. Install it on a device with Android 8.0 (API 26) or newer. Android may ask you to allow installation from the app you use to open the APK.
+The debug APK is created at `android/app/build/outputs/apk/debug/app-debug.apk`. It is for local development and is not the public release build.
 
-To build and attach the APK to a GitHub release, open **Actions → Build Android APK → Run workflow** and select the release tag. The workflow builds the app on GitHub's Android runner and uploads `app-debug.apk` to that release.
+### Prepare a signed release APK
+
+Direct APK distribution requires a stable release keystore. Generate one locally and keep a secure backup; never commit the keystore or share its passwords:
+
+```sh
+keytool -genkeypair -v -keystore android/varsityke-release.jks -alias varsityke -keyalg RSA -keysize 2048 -validity 10000
+```
+
+On Windows, send the encoded keystore directly to the repository secret without printing it:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("android\varsityke-release.jks")) | gh secret set ANDROID_KEYSTORE_BASE64 --repo KingBerur/VarsityKe
+```
+
+In the repository's **Settings → Secrets and variables → Actions**, add `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. The Android workflow refuses to build a release without these secrets, verifies the APK signature, and uploads `app-release.apk`. Use the same keystore for every future release so users can install updates without uninstalling the app.
+
+When the signing secrets are configured, create a GitHub release and run **Actions → Build Android APK** to attach the signed APK. A release signature does not guarantee Play Protect approval for sideloads; if Android continues to flag the app, submit it to Google for review rather than disabling device protection.
 
 ## One-tap mobile app updates
 
@@ -66,7 +82,7 @@ npm run build
 npm run desktop:package
 ```
 
-The installer is written to `dist-pc/VarsityKe-Setup-0.2.4.exe`. To build it on GitHub, open **Actions → Build Windows installer → Run workflow** and select the release tag. The workflow uploads the installer to that release.
+The installer is written to `dist-pc/VarsityKe-Setup-0.2.5.exe`. To build it on GitHub, open **Actions → Build Windows installer → Run workflow** and select the release tag. The workflow uploads the installer to that release.
 
 ### Configure the live backend
 
