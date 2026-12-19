@@ -14,7 +14,7 @@ import { useStore } from "@/lib/store";
 
 export type AboutTopic = "privacy" | "terms" | "update" | null;
 
-export const APP_VERSION = "0.2.3";
+export const APP_VERSION = "0.2.4";
 
 interface AboutSheetProps {
   topic: AboutTopic;
