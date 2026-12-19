@@ -66,7 +66,7 @@ npm run build
 npm run desktop:package
 ```
 
-The installer is written to `dist-pc/VarsityKe-Setup-0.2.3.exe`. To build it on GitHub, open **Actions → Build Windows installer → Run workflow** and select the release tag. The workflow uploads the installer to that release.
+The installer is written to `dist-pc/VarsityKe-Setup-0.2.4.exe`. To build it on GitHub, open **Actions → Build Windows installer → Run workflow** and select the release tag. The workflow uploads the installer to that release.
 
 ### Configure the live backend
 

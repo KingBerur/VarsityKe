@@ -254,9 +254,12 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .vk-inbox-row__name {
+  flex: 1 1 0;
+  min-width: 0;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 0.97rem;
@@ -349,24 +352,27 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  flex: 1 1 0;
   min-width: 0;
-  flex: 1;
 }
 
 .vk-msgthread__peer-link {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: 1 1 0;
   min-width: 0;
 }
 
 .vk-msgthread__peer-meta {
+  flex: 1 1 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
 
 .vk-msgthread__name {
+  min-width: 0;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 0.95rem;
@@ -1505,6 +1511,25 @@
 }
 
 /* ---------- Responsive ---------- */
+@media (max-width: 390px) {
+  .vk-inbox-row {
+    gap: 10px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .vk-inbox-row__name {
+    font-size: 0.93rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .vk-msgthread__peer-link {
+    gap: 7px;
+  }
+}
+
 @media (min-width: 480px) {
   .vk-msg {
     max-width: 72%;
